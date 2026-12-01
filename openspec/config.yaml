@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  cop3-backend is the single writer of the COP database (PostgreSQL/PostGIS via Hibernate) and the cop-editions Solr core.
+  All changes must be non-breaking and additive: do not change existing endpoints, paths, payloads, status codes or auth behaviour, and do not change the DB schema. Existing clients are luftfoto, Annotator and the old cumulus-data-jobs.
+  Stay on Java 11, javax namespace, Jersey 2. Add no new runtime dependencies without explicit approval.
+  New loader-facing endpoints live under /admin/*. They ship without authentication for now; auth is a later, separate change.
+  Never put secrets (passwords, tokens, connection strings) in code, tests, specs or config committed to the repo.
+  Sample records may contain personal data; keep them out of specs and cloud tooling.
+
+rules:
+  proposal:
+    - State explicitly why the change is non-breaking for existing clients
+    - State what is out of scope
+  tasks:
+    - Each task ends with a verification command or observable check
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
