@@ -12,7 +12,7 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Add `GET /admin/editions` to `changelog.txt` in its existing format, with a note that it has no auth yet. Check: `grep -n "admin/editions" changelog.txt` shows the entry.
+- [x] 3.1 Add `GET /admin/editions` to `changelog.txt` in its existing format, with a note that it has no auth yet. Check: `grep -n "admin/editions" changelog.txt` shows the entry.
 
 ## 4. Demo
 
