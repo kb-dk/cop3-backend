@@ -16,4 +16,4 @@
 
 ## 4. Demo
 
-- [ ] 4.1 The user deploys the new WAR to a local cop3-backend (legacy stack or cop-docker) and runs `curl -s http://localhost:8271/<webapp>/admin/editions`. Check: 200, a JSON array, the five keys per entry, and `/editions/` still answers its RSS as before.
+- [x] 4.1 The user deploys the new WAR to a local cop3-backend (legacy stack or cop-docker) and runs `curl -s http://localhost:8271/<webapp>/admin/editions`. Check: 200, a JSON array, the five keys per entry, and `/editions/` still answers its RSS as before.
