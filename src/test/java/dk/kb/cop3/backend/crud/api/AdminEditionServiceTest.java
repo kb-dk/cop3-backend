@@ -79,4 +79,27 @@ public class AdminEditionServiceTest {
     public void toJson_empty_list_gives_an_empty_array() {
         assertEquals("[]", AdminEditionService.toJson(Collections.emptyList()));
     }
+
+    @Test
+    public void toEdition_copies_the_five_columns_in_order() {
+        Edition edition = AdminEditionService.toEdition(
+                new Object[]{"/images/a", "A", "TestCatalog", "42", "demoRule"});
+
+        assertEquals("/images/a", edition.getId());
+        assertEquals("A", edition.getName());
+        assertEquals("TestCatalog", edition.getCumulusCatalog());
+        assertEquals("42", edition.getCumulusTopCatagory());
+        assertEquals("demoRule", edition.getNormalisationrule());
+    }
+
+    @Test
+    public void toEdition_keeps_null_columns_as_null() {
+        Edition edition = AdminEditionService.toEdition(new Object[]{"/images/a", null, null, null, null});
+
+        assertEquals("/images/a", edition.getId());
+        assertNull(edition.getName());
+        assertNull(edition.getCumulusCatalog());
+        assertNull(edition.getCumulusTopCatagory());
+        assertNull(edition.getNormalisationrule());
+    }
 }

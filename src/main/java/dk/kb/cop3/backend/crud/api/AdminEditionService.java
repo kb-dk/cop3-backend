@@ -15,6 +15,7 @@ import javax.ws.rs.Path;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -29,7 +30,7 @@ public class AdminEditionService {
     private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
     /**
-     * Lists all editions sorted by id.
+     * Lists all editions sorted by id, hidden ones included.
      *
      * @return 200 with a JSON array, or 500 with the plain text {@code editions unavailable} when the editions cannot be loaded
      */
@@ -41,11 +42,19 @@ public class AdminEditionService {
             session = HibernateUtil.getSessionFactory().openSession();
             session.setDefaultReadOnly(true);
             session.beginTransaction();
-            List<Edition> editions = session.createQuery("from Edition e order by e.id", Edition.class).list();
+            // Five columns only: a NULL visiblePublic would fail a full entity load, and opml and log are large.
+            List<Object[]> rows = session.createQuery(
+                    "select e.id, e.name, e.cumulusCatalog, e.cumulusTopCatagory, e.normalisationrule"
+                            + " from Edition e order by e.id", Object[].class).list();
+            List<Edition> editions = new ArrayList<>(rows.size());
+            for (Object[] row : rows) {
+                editions.add(toEdition(row));
+            }
             session.getTransaction().commit();
             return Response.ok(toJson(editions)).build();
         } catch (RuntimeException e) {
             logger.error("Could not load the editions", e);
+            rollbackQuietly(session);
             // Fixed text: no stack trace, SQL or connection details to the caller.
             return Response.serverError().type(MediaType.TEXT_PLAIN + "; charset=UTF-8").entity("editions unavailable").build();
         } finally {
@@ -53,6 +62,32 @@ public class AdminEditionService {
                 session.close();
             }
         }
+    }
+
+    private static void rollbackQuietly(Session session) {
+        try {
+            if (session != null && session.getTransaction().isActive()) {
+                session.getTransaction().rollback();
+            }
+        } catch (RuntimeException e) {
+            logger.warn("Rollback after a failed edition load also failed", e);
+        }
+    }
+
+    /**
+     * Builds a transient edition from one projection row.
+     *
+     * @param row id, name, cumulusCatalog, cumulusTopCatagory and normalisationrule, in that order; values may be null
+     * @return an edition with only those five properties set
+     */
+    static Edition toEdition(Object[] row) {
+        Edition edition = new Edition();
+        edition.setId((String) row[0]);
+        edition.setName((String) row[1]);
+        edition.setCumulusCatalog((String) row[2]);
+        edition.setCumulusTopCatagory((String) row[3]);
+        edition.setNormalisationrule((String) row[4]);
+        return edition;
     }
 
     /**
