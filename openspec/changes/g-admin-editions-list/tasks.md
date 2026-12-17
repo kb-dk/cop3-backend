@@ -21,4 +21,5 @@
 ## 5. Review fixes
 
 - [x] 5.1 Load the five columns with the HQL projection from design.md decision 2 instead of full entities, turn each row into a transient `Edition`, and roll back the transaction in the catch when it is active. Check: `mvn -B -o -DskipTests package` and `-Dtest=AdminEditionServiceTest` pass; `grep -n "select e.id" src/main/java/dk/kb/cop3/backend/crud/api/AdminEditionService.java` shows the projection.
+- [ ] 5.3 Move the HQL into a package-private constant and add one unit test that builds a Hibernate `SessionFactory` offline from the cop3 `*.hbm.xml` mappings (dialect set, no JDBC metadata, no database), compiles that constant and checks that the five returned properties come back in the order `toEdition` expects. Check: `-Dtest=AdminEditionServiceTest` passes, and swapping two columns in the constant makes the new test fail (revert evidence).
 - [ ] 5.2 The user redeploys the WAR to the legacy stack and repeats the 4.1 `curl` checks. Check: same 200 JSON list as before.
