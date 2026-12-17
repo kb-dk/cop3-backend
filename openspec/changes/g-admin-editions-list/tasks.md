@@ -2,8 +2,8 @@
 
 ## 1. Endpoint
 
-- [ ] 1.1 Add `AdminEditionService` in `dk.kb.cop3.backend.crud.api`: `GET /admin/editions`, read-only session closed in `finally`, HQL `from Edition e order by e.id`, 500 with `editions unavailable` on a load failure. Check: `mvn -B -DskipTests package` builds `target/cop3-backend.war` (JDK 11 Maven container).
-- [ ] 1.2 Add the static `toJson(List<Edition>)` mapping with the five keys and `serializeNulls()`, with Javadoc on the class and the non-private methods. Check: `grep -n "toJson" src/main/java/dk/kb/cop3/backend/crud/api/AdminEditionService.java` shows one definition and its use in the resource method.
+- [x] 1.1 Add `AdminEditionService` in `dk.kb.cop3.backend.crud.api`: `GET /admin/editions`, read-only session closed in `finally`, HQL `from Edition e order by e.id`, 500 with `editions unavailable` on a load failure. Check: `mvn -B -DskipTests package` builds `target/cop3-backend.war` (JDK 11 Maven container).
+- [x] 1.2 Add the static `toJson(List<Edition>)` mapping with the five keys and `serializeNulls()`, with Javadoc on the class and the non-private methods. Check: `grep -n "toJson" src/main/java/dk/kb/cop3/backend/crud/api/AdminEditionService.java` shows one definition and its use in the resource method.
 
 ## 2. Tests
 
