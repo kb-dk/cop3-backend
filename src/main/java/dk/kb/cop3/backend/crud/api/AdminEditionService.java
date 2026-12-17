@@ -26,6 +26,11 @@ import java.util.List;
 public class AdminEditionService {
     private static final Logger logger = LoggerFactory.getLogger(AdminEditionService.class);
 
+    // Select order must match toEdition; AdminEditionQueryTest checks it against the mappings.
+    static final String EDITIONS_QUERY =
+            "select e.id, e.name, e.cumulusCatalog, e.cumulusTopCatagory, e.normalisationrule"
+                    + " from Edition e order by e.id";
+
     // Null columns must stay in the output as null: the loader tells "not configured" from "missing key".
     private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
@@ -43,9 +48,7 @@ public class AdminEditionService {
             session.setDefaultReadOnly(true);
             session.beginTransaction();
             // Five columns only: a NULL visiblePublic would fail a full entity load, and opml and log are large.
-            List<Object[]> rows = session.createQuery(
-                    "select e.id, e.name, e.cumulusCatalog, e.cumulusTopCatagory, e.normalisationrule"
-                            + " from Edition e order by e.id", Object[].class).list();
+            List<Object[]> rows = session.createQuery(EDITIONS_QUERY, Object[].class).list();
             List<Edition> editions = new ArrayList<>(rows.size());
             for (Object[] row : rows) {
                 editions.add(toEdition(row));
