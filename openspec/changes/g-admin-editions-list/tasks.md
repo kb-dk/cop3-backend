@@ -7,8 +7,8 @@
 
 ## 2. Tests
 
-- [ ] 2.1 Add `AdminEditionServiceTest` (JUnit 5, no database): the key set is exactly the five keys, an empty column gives `null`, the order is kept, `æøå` survive, an empty list gives `[]`. Check: `mvn -B -Dtest=AdminEditionServiceTest test` passes.
-- [ ] 2.2 Revert evidence: drop `serializeNulls()` and the null test fails; restore from a scratchpad copy and confirm with `cmp`. Check: the failing and passing test logs are in the scratchpad.
+- [x] 2.1 Add `AdminEditionServiceTest` (JUnit 5, no database): the key set is exactly the five keys, an empty column gives `null`, the order is kept, `æøå` survive, an empty list gives `[]`. Check: `mvn -B -Dtest=AdminEditionServiceTest test` passes.
+- [x] 2.2 Revert evidence: drop `serializeNulls()` and the null test fails; restore from a scratchpad copy and confirm with `cmp`. Check: the failing and passing test logs are in the scratchpad.
 
 ## 3. Docs
 
