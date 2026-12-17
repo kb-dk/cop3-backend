@@ -13,6 +13,10 @@ Gives the loader read access to COP's edition configuration, so it can publish a
 - **WHEN** the `edition` table holds the editions `/images/a` and `/books/b`
 - **THEN** `GET /admin/editions` answers 200 with an array of two objects, `/books/b` first
 
+#### Scenario: Hidden editions are listed
+- **WHEN** an edition is hidden from the public, or its public-visibility flag is empty
+- **THEN** it is in the list like any other edition
+
 ### Requirement: Edition entry shape
 Each edition object SHALL have exactly the keys `id` (as stored), `name` (Danish name), `cumulusCatalog`, `cumulusTopCategory` (as stored) and `normalisationRule`. An empty column SHALL appear as JSON `null`; the key is never left out.
 

@@ -22,7 +22,9 @@
 
 1. **New class `AdminEditionService`** at `@Path("/admin/editions")`, `@Produces("application/json; charset=UTF-8")`.
    - Alternative: add a method to `EditionService`. Rejected, because its `@Path("/editions/")` regex method serves the public RSS, and new admin endpoints get their own path prefix.
-2. **Query:** HQL `from Edition e order by e.id`, in a read-only session that is closed in `finally`.
+2. **Query:** a five-column HQL projection, `select e.id, e.name, e.cumulusCatalog, e.cumulusTopCatagory, e.normalisationrule from Edition e order by e.id`, in a read-only session; on failure the transaction is rolled back if active, and the session is closed in `finally`.
+   - Not `from Edition`: the entity's `visiblePublic` is a primitive `char` on a nullable column, so one row with NULL there would fail the whole list; full entities would also load the large `opml` and `log` texts. Review finding, 2026-12-17.
+   - Each row is turned into a transient `Edition` (setters only) so `toJson` and its test stay as they are.
    - `HibernateEditionSource` exists, but it is built around the RSS formulator and its filters.
 3. **Pure mapping method:** `static String toJson(List<Edition> editions)` builds one `JsonObject` per edition with the five keys, using `Gson` with `serializeNulls()`. The resource only loads and calls it.
    - This is the part the unit test covers.
@@ -34,7 +36,7 @@
 
 ## Risks / Trade-offs
 
-- [No auth on `/admin/editions`] → It is read-only, and the fields are configuration without personal data. Auth for `/admin/*` is planned as a separate change; until then a network or proxy restriction applies at deploy time.
+- [No auth on `/admin/editions`, and hidden editions are listed] → Unlike the public lists (`HibernateEditionSource` filters `VISIBLE_TO_PUBLIC='1'`), this list includes hidden editions, so ids and names of unpublished collections are readable by anyone who reaches cop3-backend. Accepted for local use only: a network or proxy restriction on `/admin/*` is a precondition for any other deployment, until auth for `/admin/*` lands (user decision, 2026-12-17).
 - [The endpoint is not covered by an automated test] → The resource has one query and one call to the tested mapping. The demo `curl` check covers the wiring. A Jersey test harness would be a new dependency, which is out of scope.
 - [The edition id format, with or without a leading or trailing slash] → The id is returned exactly as stored. The loader change (G2) decides how to match it to its own edition paths.
 
