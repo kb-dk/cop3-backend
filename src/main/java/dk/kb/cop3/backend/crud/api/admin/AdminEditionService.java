@@ -1,5 +1,7 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.api.admin;
 
+import dk.kb.cop3.backend.crud.database.HibernateObjectIdStore;
+import dk.kb.cop3.backend.crud.database.ObjectIdStore;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;

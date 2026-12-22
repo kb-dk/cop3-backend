@@ -1,5 +1,6 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.api.admin;
 
+import dk.kb.cop3.backend.crud.database.ObjectStore;
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 
 import java.util.ArrayList;

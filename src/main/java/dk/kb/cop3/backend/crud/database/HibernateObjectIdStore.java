@@ -1,11 +1,11 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.database;
 
 import org.hibernate.Session;
 
 import java.util.List;
 
 /** The {@link ObjectIdStore} on one Hibernate session with an open transaction. */
-class HibernateObjectIdStore implements ObjectIdStore {
+public class HibernateObjectIdStore implements ObjectIdStore {
 
     /** Reads 1 when the edition exists and 0 when not. */
     static final String EDITION_COUNT_QUERY = "select count(e) from Edition e where e.id = :e";
@@ -25,7 +25,7 @@ class HibernateObjectIdStore implements ObjectIdStore {
      *
      * @param session a session with an open transaction
      */
-    HibernateObjectIdStore(Session session) {
+    public HibernateObjectIdStore(Session session) {
         this.session = session;
     }
 

@@ -1,9 +1,6 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.database;
 
 import org.hibernate.Session;
-import org.hibernate.cfg.Configuration;
-import org.hibernate.engine.query.spi.HQLQueryPlan;
-import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -15,62 +12,31 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Compiles the admin HQL against the real mappings, with no database, to pin column order and filters. */
-public class AdminEditionQueryTest {
+/** Compiles the admin store HQL against the real mappings, with no database, to pin column order and filters. */
+public class AdminStoreQueryTest {
 
-    private static final String MAPPING_DIR = "dk/kb/cop3/backend/crud/database/hibernate/";
-    private static final String[] MAPPINGS = {"AreasInDk", "AuditTrail", "Category", "Comment", "Edition", "Object",
-            "Tag", "TagJoin", "Type", "User", "UserPermissions", "UserRole", "XLink"};
     private static final Pattern SELECTED_COLUMN = Pattern.compile("\\w+\\.(\\w+) as col_");
 
-    private static SessionFactoryImplementor sessionFactory;
+    private static OfflineHibernate hibernate;
 
     @BeforeAll
     static void buildOfflineFactory() {
-        Configuration configuration = new Configuration()
-                .setProperty("hibernate.dialect", "org.hibernate.spatial.dialect.postgis.PostgisPG95Dialect")
-                .setProperty("hibernate.temp.use_jdbc_metadata_defaults", "false");
-        for (String mapping : MAPPINGS) {
-            configuration.addResource(MAPPING_DIR + mapping + ".hbm.xml");
-        }
-        sessionFactory = (SessionFactoryImplementor) configuration.buildSessionFactory();
+        hibernate = new OfflineHibernate();
     }
 
     @AfterAll
     static void closeFactory() {
-        sessionFactory.close();
+        hibernate.close();
     }
 
-    // The generated SQL is the only place the order shows: unaliased HQL columns carry no property names.
     private static String sqlOf(String hql) {
-        HQLQueryPlan plan = sessionFactory.getQueryPlanCache().getHQLQueryPlan(hql, false, Collections.emptyMap());
-        assertEquals(1, plan.getSqlStrings().length);
-        return plan.getSqlStrings()[0];
-    }
-
-    @Test
-    public void editions_query_selects_the_columns_in_the_order_toEdition_reads_them() {
-        String sql = sqlOf(AdminEditionService.EDITIONS_QUERY);
-
-        Matcher matcher = SELECTED_COLUMN.matcher(sql);
-        StringBuilder selected = new StringBuilder();
-        while (matcher.find()) {
-            selected.append(matcher.group(1)).append(',');
-        }
-        assertEquals("ID,NAME,CUMULUS_CATALOG,CUMULUS_TOP_CATAGORY,NORMALISATIONRULE,", selected.toString(), sql);
-    }
-
-    @Test
-    public void editions_query_does_not_need_visible_to_public_but_a_full_load_does() {
-        assertFalse(sqlOf(AdminEditionService.EDITIONS_QUERY).toUpperCase().contains("VISIBLE_TO_PUBLIC"));
-        assertTrue(sqlOf("from Edition e").toUpperCase().contains("VISIBLE_TO_PUBLIC"));
+        return hibernate.sqlOf(hql);
     }
 
     @Test
@@ -99,7 +65,7 @@ public class AdminEditionQueryTest {
                     return method.getReturnType() == boolean.class ? false : null;
                 });
 
-        try (Session session = sessionFactory.withOptions().connection(connection).openSession()) {
+        try (Session session = hibernate.sessionFactory().withOptions().connection(connection).openSession()) {
             session.beginTransaction(); // Hibernate refuses a lock outside a transaction.
             HibernateObjectStore store = new HibernateObjectStore(session);
             assertThrows(PersistenceException.class, () -> store.lastState("/a/object1"));
@@ -152,7 +118,7 @@ public class AdminEditionQueryTest {
                 (name, args) -> name.equals("prepareStatement") ? statement : null);
 
         boolean exists;
-        try (Session session = sessionFactory.withOptions().connection(connection).openSession()) {
+        try (Session session = hibernate.sessionFactory().withOptions().connection(connection).openSession()) {
             exists = new HibernateObjectIdStore(session).editionExists(editionId);
         }
         assertEquals(List.of(editionId), bound);

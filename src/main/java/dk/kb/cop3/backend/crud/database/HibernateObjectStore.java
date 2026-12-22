@@ -1,4 +1,4 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.database;
 
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 import org.hibernate.LockMode;
@@ -6,7 +6,7 @@ import org.hibernate.LockOptions;
 import org.hibernate.Session;
 
 /** The {@link ObjectStore} on one Hibernate session with an open transaction. */
-class HibernateObjectStore implements ObjectStore {
+public class HibernateObjectStore implements ObjectStore {
 
     // A projection, not the entity: a NULL DELETED fails a full load.
     /** Reads one object's id, edition id, mods, version and point, in the order {@code toAuditRow} expects. */
@@ -26,7 +26,7 @@ class HibernateObjectStore implements ObjectStore {
      *
      * @param session a session with an open transaction
      */
-    HibernateObjectStore(Session session) {
+    public HibernateObjectStore(Session session) {
         this.session = session;
     }
 
