@@ -19,7 +19,7 @@
 
 ## 5. Demo (legacy stack)
 
-- [ ] 5.1 Deploy the WAR; for one edition, counts only: with `-H 'Accept: text/plain'`, the number of lines from `object-ids` equals `select count(*) from object where eid = '<edition>'`; with `?category=<top category>` it equals the count of `category_join` rows for `<edition>/subject<top>/da/`; an unknown edition gives 404; `?category=abc` gives 400; `GET /admin/editions` answers as before. Check: each step behaves as written; record the result here.
+- [x] 5.1 Deploy the WAR; for one edition, counts only: with `-H 'Accept: text/plain'`, the number of lines from `object-ids` equals `select count(*) from object where eid = '<edition>'`; with `?category=<top category>` it equals the count of `category_join` rows for `<edition>/subject<top>/da/`; an unknown edition gives 404; `?category=abc` gives 400; `GET /admin/editions` answers as before. Check: each step behaves as written; record the result here. Result (2026-12-22, `kortatlas`): edition 120 lines, all distinct and `object<digits>`-shaped = 120 objects in the database; `?category=206` (top) 120 = 120 linked rows; unknown category 200 empty; `abc` 400; unknown edition 404; `Accept: application/json` 406, no `Accept` 200; content type `text/plain;charset=UTF-8`; `GET /admin/editions` 200 with 16 editions; syndication 200; no ERROR in the log.
 
 ## Workflow follow-up
 
