@@ -1,5 +1,7 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.api.admin;
 
+import dk.kb.cop3.backend.crud.database.HibernateObjectStore;
+import dk.kb.cop3.backend.crud.database.ObjectStore;
 import dk.kb.cop3.backend.crud.database.HibernateUtil;
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 import dk.kb.cop3.backend.solr.CopSolrClient;

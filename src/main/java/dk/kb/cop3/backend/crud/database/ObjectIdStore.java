@@ -1,4 +1,4 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.database;
 
 import java.util.List;
 
@@ -6,7 +6,7 @@ import java.util.List;
  * The database reads behind one object id list, all inside one transaction that is already open.
  * A seam so the answer can be tested without a database.
  */
-interface ObjectIdStore {
+public interface ObjectIdStore {
 
     /**
      * Tells whether an edition exists.

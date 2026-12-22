@@ -1,11 +1,11 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.api.admin;
 
 import org.junit.jupiter.api.Test;
 
 import javax.ws.rs.core.Response;
 import java.util.List;
 
-import static dk.kb.cop3.backend.crud.api.FakeObjectIdStore.EDITION;
+import static dk.kb.cop3.backend.crud.api.admin.FakeObjectIdStore.EDITION;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The object id list of {@link AdminEditionService}, against a fake store. */

@@ -1,4 +1,4 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.api.admin;
 
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 import org.glassfish.jersey.uri.UriTemplate;

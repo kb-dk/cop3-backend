@@ -1,4 +1,4 @@
-package dk.kb.cop3.backend.crud.api;
+package dk.kb.cop3.backend.crud.database;
 
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 
@@ -6,7 +6,7 @@ import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
  * The database operations of one object delete, all inside one transaction that is already open.
  * A seam so the delete flow can be tested without a database.
  */
-interface ObjectStore {
+public interface ObjectStore {
 
     /**
      * Reads what the audit row keeps of an object, and locks its row until the transaction ends.
