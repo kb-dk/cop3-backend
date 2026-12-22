@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import javax.persistence.PersistenceException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -114,6 +116,81 @@ public class AdminEditionQueryTest {
 
         assertTrue(comments.contains("XLINK_TO=?"), comments);
         assertTrue(delete.matches("delete from OBJECT where ID=\\?"), delete);
+    }
+
+    @Test
+    public void the_edition_count_filters_on_the_edition_id() {
+        String sql = sqlOf(HibernateObjectIdStore.EDITION_COUNT_QUERY);
+
+        assertTrue(sql.matches("(?i)select count\\(\\w+\\.ID\\) .* from EDITION \\w+ where \\w+\\.ID=\\?"), sql);
+    }
+
+    @Test
+    public void edition_exists_reads_the_count_for_the_bound_edition() {
+        assertFalse(editionExists(0L, "/images/test/2000/jan/editions"));
+        assertTrue(editionExists(1L, "/images/test/2000/jan/editions"));
+    }
+
+    // Runs HibernateObjectIdStore.editionExists against a JDBC stand-in whose count query answers `count`.
+    private static boolean editionExists(long count, String editionId) {
+        List<java.lang.Object> bound = new ArrayList<>();
+        boolean[] read = {false};
+        ResultSet rows = proxy(ResultSet.class, (name, args) -> {
+            switch (name) {
+                case "next": return !read[0] && (read[0] = true);
+                case "getLong": return count;
+                default: return null;
+            }
+        });
+        PreparedStatement statement = proxy(PreparedStatement.class, (name, args) -> {
+            if (name.startsWith("set") && args != null && args.length == 2) {
+                bound.add(args[1]);
+            }
+            return name.equals("executeQuery") ? rows : null;
+        });
+        Connection connection = proxy(Connection.class,
+                (name, args) -> name.equals("prepareStatement") ? statement : null);
+
+        boolean exists;
+        try (Session session = sessionFactory.withOptions().connection(connection).openSession()) {
+            exists = new HibernateObjectIdStore(session).editionExists(editionId);
+        }
+        assertEquals(List.of(editionId), bound);
+        return exists;
+    }
+
+    private interface Answer {
+        java.lang.Object answer(String method, java.lang.Object[] args);
+    }
+
+    // Unanswered calls get the return type's default, so Hibernate's bookkeeping calls do not fail.
+    private static <T> T proxy(Class<T> type, Answer answer) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (p, method, args) -> {
+            java.lang.Object result = answer.answer(method.getName(), args);
+            if (result != null || !method.getReturnType().isPrimitive()) {
+                return result;
+            }
+            return method.getReturnType() == void.class ? null
+                    : java.lang.reflect.Array.get(java.lang.reflect.Array.newInstance(method.getReturnType(), 1), 0);
+        }));
+    }
+
+    @Test
+    public void the_object_id_list_filters_on_the_edition_and_is_sorted() {
+        String sql = sqlOf(HibernateObjectIdStore.OBJECT_IDS_QUERY);
+
+        assertTrue(sql.matches(".* from OBJECT \\w+ where \\w+\\.EID=\\? order by \\w+\\.ID"), sql);
+    }
+
+    @Test
+    public void the_category_list_is_distinct_and_filters_on_the_edition_and_the_category_link() {
+        String sql = sqlOf(HibernateObjectIdStore.CATEGORY_OBJECT_IDS_QUERY);
+
+        assertTrue(sql.startsWith("select distinct "), sql);
+        // The filter is on the joined CATEGORY row, so the join condition is what ties it to the link's CID.
+        assertTrue(sql.matches(".* join CATEGORY_JOIN (\\w+) on (\\w+)\\.ID=\\1\\.OID"
+                + " inner join CATEGORY (\\w+) on \\1\\.CID=\\3\\.ID"
+                + " where \\2\\.EID=\\? and \\3\\.ID=\\? order by \\2\\.ID"), sql);
     }
 
     @Test
