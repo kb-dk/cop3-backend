@@ -125,13 +125,13 @@ public class AdminObjectService {
     }
 
     /**
-     * Keeps a line break in an id from forging a log line; the path segments are free text.
+     * Keeps an id from forging or garbling a log line; the path segments are free text.
      *
      * @param id the object id
-     * @return the id with CR and LF replaced by {@code _}
+     * @return the id with U+0000 to U+001F, U+007F, U+0085, U+2028 and U+2029 replaced by {@code _}
      */
     static String logSafe(String id) {
-        return id.replace('\r', '_').replace('\n', '_');
+        return id.replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", "_");
     }
 
     private static Response refuse(String id, ObjectStore db, String userContent) {

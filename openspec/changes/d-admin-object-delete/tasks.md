@@ -59,7 +59,8 @@
 
 ## 7. Second review fixes (runs 178–180)
 
-- [ ] 7.1 `logSafe` replaces every character below 0x20, 0x7F, U+0085, U+2028 and U+2029 (design decision 5). Check: a unit test with ESC, NEL and U+2028; a mutant back to CR/LF only fails it.
+- [x] 7.1 `logSafe` replaces every character below 0x20, 0x7F, U+0085, U+2028 and U+2029 (design decision 5). Check: a unit test with ESC, NEL and U+2028; a mutant back to CR/LF only fails it.
+  - Result (`run181`): the CR/LF-only mutant fails the log-safe test (`run181/m1-crlf-only.log`); restored, `cmp` identical.
 - [ ] 7.2 A 409 test with a failing rollback still answers 409 with its fixed body. Check: the mutant `refuse` calling `db.rollback()` directly fails it.
 - [ ] 7.3 The lock test asserts the whole statement `lastState()` sends equals the SQL of `LAST_STATE_QUERY` plus ` for update`. Check: the mutant filtering on `o.edition.id` with the lock kept fails it.
 - [ ] 7.4 The template test refuses a bare `object`. Check: the mutant `object[0-9]*` fails it.
