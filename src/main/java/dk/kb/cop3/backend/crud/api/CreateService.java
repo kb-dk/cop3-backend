@@ -199,10 +199,11 @@ public class CreateService {
             return Response.status(500).build();
         }
         CopSolrClient solrClient = new CopSolrClient(ses);
-        solrClient.updateCategoriesSolrForEdition(editionId);
+        boolean solrUpdated = solrClient.updateCategoriesSolrForEdition(editionId);
         if(ses.isOpen()) {
             ses.close();
         }
-        return Response.status(201).build();
+        // 502 lets callers see a failed Solr rebuild. The OPML is already stored, so repeating the PUT is safe.
+        return Response.status(solrUpdated ? 201 : 502).build();
     }
 }

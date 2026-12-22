@@ -3,6 +3,7 @@ v.3.0.15
 - new endpoint DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}: deletes one object from the database and Solr, keeping objects with comments or tags (no authentication yet, so restrict /admin/* to the loader at the proxy or network level before deploying; a proxy path rule must also hold against //admin, %61dmin and admin;x forms, so otherwise use an allowlist)
 - new endpoint GET /admin/editions/{medium}/{collection}/{year}/{month}/{edition}/object-ids: the edition's object ids as plain text, one per line; ?category=N lists one category and its subcategories (read-only, no authentication yet, so restrict /admin/* to the loader at the proxy or network level before deploying; as for DELETE, a proxy path rule must also hold against //admin, %61dmin and admin;x forms, so otherwise use an allowlist)
 - category reindex (solrizr subject, opml upload) now removes stale category docs from solr
+- PUT /create/{edition} now answers 502 instead of 201 when rebuilding the categories in solr fails (the OPML is stored, so the request can be repeated)
 v.3.0.14
 - fixed bug in edition service causing db  transactions not to be closed
 v.3.0.12
