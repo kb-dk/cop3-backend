@@ -37,4 +37,4 @@ Out of scope:
 - New resource class in `dk.kb.cop3.backend.crud.api` (next to `AdminEditionService`) and its unit tests.
 - Uses the existing Hibernate mappings and `CopSolrClient`; no new dependencies, no schema change.
 - `changelog.txt`.
-- Builds on `g-admin-editions-list` (branch `feat/g-admin-editions-list`, not yet merged): this branch starts from it, and its PR should be merged first.
+- Targets the integration branch `feature/cumulus-loader`, which already holds `g-admin-editions-list`; `master` gets the loader-facing work in one merge at cut-over.

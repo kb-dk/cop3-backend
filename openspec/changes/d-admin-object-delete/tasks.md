@@ -31,5 +31,5 @@
 
 ## Workflow follow-up
 
-- Merge `g-admin-editions-list` first; this branch is based on it.
+- The PR targets `feature/cumulus-loader`, not `master`.
 - After merge: archive this change, then `openspec validate --specs --strict`.
