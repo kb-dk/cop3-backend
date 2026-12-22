@@ -9,12 +9,14 @@ import org.hibernate.Session;
 class HibernateObjectStore implements ObjectStore {
 
     // A projection, not the entity: a NULL DELETED fails a full load.
-    // Select order must match AdminObjectService.toAuditRow; AdminEditionQueryTest checks it.
+    /** Reads one object's id, edition id, mods, version and point, in the order {@code toAuditRow} expects. */
     static final String LAST_STATE_QUERY =
             "select o.id, o.edition.id, o.mods, o.objVersion, o.point from Object o where o.id = :id";
+    /** Reads the number of comments on one object. */
     static final String COMMENT_COUNT_QUERY = "select count(c) from Comment c where c.xlink_to = :id";
+    /** Reads the number of tags on one object. */
     static final String TAG_COUNT_QUERY = "select count(t) from TagJoin t where t.object.id = :id";
-    // A bulk delete also removes the CATEGORY_JOIN and TAG_JOIN rows.
+    /** Deletes one object; as a bulk delete it also removes its CATEGORY_JOIN and TAG_JOIN rows. */
     static final String DELETE_QUERY = "delete from Object o where o.id = :id";
 
     private final Session session;

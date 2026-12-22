@@ -67,7 +67,8 @@
   - Result (`run181`): the whole statement matched without normalising; a mutant filtering on `o.edition.id` fails it (`run181/m3-filter-on-edition.log`); restored, `cmp` identical.
 - [x] 7.4 The template test refuses a bare `object`. Check: the mutant `object[0-9]*` fails it.
   - Result (`run181`): the mutant `object[0-9]*` fails the template test (`run181/m4-template-allows-bare-object.log`); restored, `cmp` identical.
-- [ ] 7.5 Javadoc on the four HQL constants; `ObjectStore`'s delete Javadoc names the category and tag links; the `//` comment between `@DELETE` and `@Path` moves above `@DELETE`. Check: `-Dtest='Admin*Test' test` passes.
+- [x] 7.5 Javadoc on the four HQL constants; `ObjectStore`'s delete Javadoc names the category and tag links; the `//` comment between `@DELETE` and `@Path` moves above `@DELETE`. Check: `-Dtest='Admin*Test' test` passes.
+  - Result (`run181`): 27/27 `Admin*Test` tests pass (`run181/final-test.log`); the WAR packages (`run181/package.log`).
 
 ## 8. Before first production use (user)
 

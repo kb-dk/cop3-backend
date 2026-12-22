@@ -37,8 +37,8 @@ public class AdminObjectService {
      * @return 204 when the object is deleted or unknown, 409 when it has comments or tags,
      * 502 when Solr does not confirm the delete, or 500 when the database fails; errors have a fixed plain-text body
      */
-    @DELETE
     // Object ids only: unknown ids are deleted in Solr too, where categories (subject<N>) share the core.
+    @DELETE
     @Path("/{medium}/{collection}/{year}/{month}/{edition}/{id: object[0-9]+}")
     public Response deleteObject(@PathParam("medium") String medium,
                                  @PathParam("collection") String collection,

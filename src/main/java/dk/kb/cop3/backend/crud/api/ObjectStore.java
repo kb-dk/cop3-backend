@@ -40,7 +40,7 @@ interface ObjectStore {
     void saveAudit(AuditTrail audit);
 
     /**
-     * Deletes the object with its category links and sends all pending changes to the database.
+     * Deletes the object with its category and tag links and sends all pending changes to the database.
      *
      * @param id the object id
      */
