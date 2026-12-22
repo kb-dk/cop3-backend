@@ -1,5 +1,6 @@
 package dk.kb.cop3.backend.crud.api;
 
+import org.hibernate.Session;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.engine.query.spi.HQLQueryPlan;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
@@ -7,7 +8,13 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import javax.persistence.PersistenceException;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -74,6 +81,30 @@ public class AdminEditionQueryTest {
             selected.append(matcher.group(1)).append(',');
         }
         assertEquals("ID,EID,MODS,OBJ_VERSION,POINT,", selected.toString(), sql);
+        assertTrue(sql.matches(".* where \\w+\\.ID=\\?"), sql);
+    }
+
+    // Locks are added when the query runs, so this runs it and catches the SQL at a fake connection.
+    @Test
+    public void last_state_read_locks_the_row() {
+        List<String> prepared = new ArrayList<>();
+        Connection connection = (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("prepareStatement")) {
+                        prepared.add((String) args[0]);
+                        throw new SQLException("no database");
+                    }
+                    return method.getReturnType() == boolean.class ? false : null;
+                });
+
+        try (Session session = sessionFactory.withOptions().connection(connection).openSession()) {
+            session.beginTransaction(); // Hibernate refuses a lock outside a transaction.
+            HibernateObjectStore store = new HibernateObjectStore(session);
+            assertThrows(PersistenceException.class, () -> store.lastState("/a/object1"));
+        }
+
+        assertEquals(1, prepared.size());
+        assertTrue(prepared.get(0).endsWith(" for update"), prepared.get(0));
     }
 
     @Test

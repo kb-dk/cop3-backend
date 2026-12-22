@@ -5,7 +5,7 @@ import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Records the calls made to it. Reads, delete and commit can fail, as they can against a database. */
+/** Records the calls made to it, with their ids. Reads, delete, commit and rollback can fail. */
 class FakeObjectStore implements ObjectStore {
 
     final List<String> calls = new ArrayList<>();
@@ -16,22 +16,23 @@ class FakeObjectStore implements ObjectStore {
     RuntimeException readFailure;
     RuntimeException deleteFailure;
     RuntimeException commitFailure;
+    RuntimeException rollbackFailure;
 
     @Override
     public java.lang.Object[] lastState(String id) {
-        record("lastState", readFailure);
+        record("lastState:" + id, readFailure);
         return lastState;
     }
 
     @Override
     public long countComments(String id) {
-        calls.add("countComments");
+        calls.add("countComments:" + id);
         return comments;
     }
 
     @Override
     public long countTags(String id) {
-        calls.add("countTags");
+        calls.add("countTags:" + id);
         return tags;
     }
 
@@ -43,7 +44,7 @@ class FakeObjectStore implements ObjectStore {
 
     @Override
     public void deleteAndFlush(String id) {
-        record("deleteAndFlush", deleteFailure);
+        record("deleteAndFlush:" + id, deleteFailure);
     }
 
     @Override
@@ -53,7 +54,7 @@ class FakeObjectStore implements ObjectStore {
 
     @Override
     public void rollback() {
-        calls.add("rollback");
+        record("rollback", rollbackFailure);
     }
 
     private void record(String call, RuntimeException failure) {

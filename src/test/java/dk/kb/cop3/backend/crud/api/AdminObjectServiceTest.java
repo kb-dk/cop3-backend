@@ -1,11 +1,17 @@
 package dk.kb.cop3.backend.crud.api;
 
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
+import org.glassfish.jersey.uri.UriTemplate;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
 
+import javax.ws.rs.Path;
 import javax.ws.rs.core.Response;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,14 +53,16 @@ public class AdminObjectServiceTest {
 
         assertEquals(204, response.getStatus());
         assertNull(response.getEntity());
-        assertEquals(List.of("lastState", "countComments", "countTags", "saveAudit", "deleteAndFlush", "solr",
-                "commit"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "countComments:" + ID, "countTags:" + ID, "saveAudit",
+                "deleteAndFlush:" + ID, "solr", "commit"), db.calls);
         assertEquals(List.of(ID), solrDeleted);
     }
 
     @Test
     public void the_audit_row_holds_the_last_state_marked_deleted() {
+        Point point = new GeometryFactory().createPoint(new Coordinate(12.5, 55.7));
         db.lastState = row(new BigDecimal("7"));
+        db.lastState[4] = point;
         long before = System.currentTimeMillis();
 
         delete();
@@ -69,7 +77,7 @@ public class AdminObjectServiceTest {
         assertEquals('Y', audit.getDeleted());
         assertEquals("admin-delete", audit.getLastModifiedBy());
         assertEquals(new BigDecimal("7"), audit.getObjVersion());
-        assertNull(audit.getPoint());
+        assertSame(point, audit.getPoint());
     }
 
     @Test
@@ -82,7 +90,7 @@ public class AdminObjectServiceTest {
         Response response = delete();
 
         assertEquals(204, response.getStatus());
-        assertEquals(List.of("lastState", "solr", "commit"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "solr", "commit"), db.calls);
         assertEquals(List.of(ID), solrDeleted);
     }
 
@@ -93,17 +101,17 @@ public class AdminObjectServiceTest {
 
         assertError(409, "object has comments", delete());
 
-        assertEquals(List.of("lastState", "countComments", "rollback"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "countComments:" + ID, "rollback"), db.calls);
     }
 
     @Test
     public void an_object_with_tags_is_kept() {
         db.lastState = row(BigDecimal.ONE);
-        db.tags = 2;
+        db.tags = 1;
 
         assertError(409, "object has tags", delete());
 
-        assertEquals(List.of("lastState", "countComments", "countTags", "rollback"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "countComments:" + ID, "countTags:" + ID, "rollback"), db.calls);
     }
 
     @Test
@@ -113,8 +121,33 @@ public class AdminObjectServiceTest {
 
         assertError(502, "search index unavailable", delete());
 
-        assertEquals(List.of("lastState", "countComments", "countTags", "saveAudit", "deleteAndFlush", "solr",
-                "rollback"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "countComments:" + ID, "countTags:" + ID, "saveAudit",
+                "deleteAndFlush:" + ID, "solr", "rollback"), db.calls);
+    }
+
+    @Test
+    public void a_failed_rollback_after_a_solr_failure_still_answers_502() {
+        db.lastState = row(BigDecimal.ONE);
+        solrFailure = new RuntimeException("no connection");
+        db.rollbackFailure = new RuntimeException("connection lost");
+
+        assertError(502, "search index unavailable", delete());
+    }
+
+    @Test
+    public void only_object_ids_match_the_path() throws NoSuchMethodException {
+        Path path = AdminObjectService.class.getMethod("deleteObject", String.class, String.class, String.class,
+                String.class, String.class, String.class).getAnnotation(Path.class);
+        UriTemplate template = new UriTemplate(path.value());
+
+        assertTrue(template.match("/images/test/2000/jan/editions/object1", new HashMap<>()));
+        assertFalse(template.match("/images/test/2000/jan/editions/subject203", new HashMap<>()));
+        assertFalse(template.match("/images/test/2000/jan/editions/object1a", new HashMap<>()));
+    }
+
+    @Test
+    public void line_breaks_in_an_id_do_not_reach_the_log() {
+        assertEquals("/a__INFO forged/object1", AdminObjectService.logSafe("/a\r\nINFO forged/object1"));
     }
 
     @Test
@@ -123,7 +156,7 @@ public class AdminObjectServiceTest {
 
         assertError(500, "delete failed", delete());
 
-        assertEquals(List.of("lastState", "rollback"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "rollback"), db.calls);
     }
 
     @Test
@@ -133,8 +166,8 @@ public class AdminObjectServiceTest {
 
         assertError(500, "delete failed", delete());
 
-        assertEquals(List.of("lastState", "countComments", "countTags", "saveAudit", "deleteAndFlush", "rollback"),
-                db.calls);
+        assertEquals(List.of("lastState:" + ID, "countComments:" + ID, "countTags:" + ID, "saveAudit",
+                "deleteAndFlush:" + ID, "rollback"), db.calls);
     }
 
     @Test
@@ -144,7 +177,7 @@ public class AdminObjectServiceTest {
 
         assertError(500, "delete failed", delete());
 
-        assertEquals(List.of("lastState", "countComments", "countTags", "saveAudit", "deleteAndFlush", "solr",
-                "commit", "rollback"), db.calls);
+        assertEquals(List.of("lastState:" + ID, "countComments:" + ID, "countTags:" + ID, "saveAudit",
+                "deleteAndFlush:" + ID, "solr", "commit", "rollback"), db.calls);
     }
 }
