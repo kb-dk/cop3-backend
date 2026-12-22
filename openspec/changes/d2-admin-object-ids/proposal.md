@@ -6,7 +6,7 @@ The cumulus-loader will remove COP objects whose Cumulus record is gone (roadmap
 
 ## What Changes
 
-- New endpoint `GET /admin/editions/{medium}/{collection}/{year}/{month}/{edition}/object-ids`: the edition's object ids, one per line, sorted, as `text/plain; charset=UTF-8`.
+- New endpoint `GET /admin/editions/{medium}/{collection}/{year}/{month}/{edition}/object-ids`: the edition's object ids, each once, one per line, sorted in the database's order, as `text/plain; charset=UTF-8`. Plain text is the least code here; the loader sends `Accept: text/plain`.
 - Optional `?category=<N>`: only objects linked to the category `<edition>/subject<N>/da/`. An object is linked to its own category and every category above it (the MODS category path lists the whole chain), so this also covers all subcategories of `N`.
 - 404 with a fixed text for an edition that does not exist; 400 for a `category` that is not a whole number; 500 with a fixed text when the database fails.
 - `changelog.txt` entry, with the same `/admin/*` deployment condition as `DELETE /admin/objects`.

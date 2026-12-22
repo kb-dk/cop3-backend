@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: List an edition's object ids
-`GET /admin/editions/{medium}/{collection}/{year}/{month}/{edition}/object-ids` SHALL answer 200 with `text/plain; charset=UTF-8`, one object id per line in ascending order, holding every object of the edition `/{medium}/{collection}/{year}/{month}/{edition}` in the database, and nothing else. An edition without objects SHALL give an empty body.
+`GET /admin/editions/{medium}/{collection}/{year}/{month}/{edition}/object-ids` SHALL answer 200 with `text/plain; charset=UTF-8`, each object id once, one per line, sorted in the database's order, holding every object of the edition `/{medium}/{collection}/{year}/{month}/{edition}` in the database, and nothing else. An edition without objects SHALL give an empty body.
 
 #### Scenario: Edition with objects
 - **WHEN** the edition has objects
-- **THEN** the body lists exactly their ids, one per line, sorted
+- **THEN** the body lists exactly their ids, each once, one per line
 
 #### Scenario: Edition without objects
 - **WHEN** the edition exists and has no objects
@@ -16,14 +16,14 @@ With `?category=<N>`, the list SHALL hold only the edition's objects linked to t
 
 #### Scenario: Category with objects
 - **WHEN** `category` names a category of the edition that has linked objects
-- **THEN** the body lists exactly those objects' ids, sorted
+- **THEN** the body lists exactly those objects' ids, each once, even when the database holds a link twice
 
 #### Scenario: Unknown category
 - **WHEN** no object of the edition is linked to that category
 - **THEN** the answer is 200 with an empty body
 
 ### Requirement: Bad requests to the object list
-An edition that does not exist SHALL give 404 with the plain-text body `edition not found`. A `category` that is not a whole number of 0 or more SHALL give 400 with the plain-text body `category must be a whole number`. A database failure SHALL give 500 with the plain-text body `object ids unavailable`. No answer SHALL contain a stack trace, SQL or connection details.
+An edition that does not exist SHALL give 404 with the plain-text body `edition not found`. A `category` that is not a whole number SHALL give 400 with the plain-text body `category must be a whole number`. A database failure SHALL give 500 with the plain-text body `object ids unavailable`. No answer SHALL contain a stack trace, SQL or connection details.
 
 #### Scenario: Unknown edition
 - **WHEN** the edition does not exist
