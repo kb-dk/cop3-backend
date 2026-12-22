@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import javax.persistence.PersistenceException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -121,6 +123,56 @@ public class AdminEditionQueryTest {
         String sql = sqlOf(HibernateObjectIdStore.EDITION_COUNT_QUERY);
 
         assertTrue(sql.matches("(?i)select count\\(\\w+\\.ID\\) .* from EDITION \\w+ where \\w+\\.ID=\\?"), sql);
+    }
+
+    @Test
+    public void edition_exists_reads_the_count_for_the_bound_edition() {
+        assertFalse(editionExists(0L, "/images/test/2000/jan/editions"));
+        assertTrue(editionExists(1L, "/images/test/2000/jan/editions"));
+    }
+
+    // Runs HibernateObjectIdStore.editionExists against a JDBC stand-in whose count query answers `count`.
+    private static boolean editionExists(long count, String editionId) {
+        List<java.lang.Object> bound = new ArrayList<>();
+        boolean[] read = {false};
+        ResultSet rows = proxy(ResultSet.class, (name, args) -> {
+            switch (name) {
+                case "next": return !read[0] && (read[0] = true);
+                case "getLong": return count;
+                default: return null;
+            }
+        });
+        PreparedStatement statement = proxy(PreparedStatement.class, (name, args) -> {
+            if (name.startsWith("set") && args != null && args.length == 2) {
+                bound.add(args[1]);
+            }
+            return name.equals("executeQuery") ? rows : null;
+        });
+        Connection connection = proxy(Connection.class,
+                (name, args) -> name.equals("prepareStatement") ? statement : null);
+
+        boolean exists;
+        try (Session session = sessionFactory.withOptions().connection(connection).openSession()) {
+            exists = new HibernateObjectIdStore(session).editionExists(editionId);
+        }
+        assertEquals(List.of(editionId), bound);
+        return exists;
+    }
+
+    private interface Answer {
+        java.lang.Object answer(String method, java.lang.Object[] args);
+    }
+
+    // Unanswered calls get the return type's default, so Hibernate's bookkeeping calls do not fail.
+    private static <T> T proxy(Class<T> type, Answer answer) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (p, method, args) -> {
+            java.lang.Object result = answer.answer(method.getName(), args);
+            if (result != null || !method.getReturnType().isPrimitive()) {
+                return result;
+            }
+            return method.getReturnType() == void.class ? null
+                    : java.lang.reflect.Array.get(java.lang.reflect.Array.newInstance(method.getReturnType(), 1), 0);
+        }));
     }
 
     @Test
