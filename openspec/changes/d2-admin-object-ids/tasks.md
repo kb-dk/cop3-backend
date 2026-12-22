@@ -6,16 +6,16 @@
 
 ## 2. Endpoint
 
-- [ ] 2.1 Add the `object-ids` GET to `AdminEditionService` with decisions 1–5, and Javadoc. Check: `mvn -B -o -DskipTests package` builds the WAR (JDK 11 container).
+- [x] 2.1 Add the `object-ids` GET to `AdminEditionService` with decisions 1–5, and Javadoc. Check: `mvn -B -o -DskipTests package` builds the WAR (JDK 11 container). Result: done in `AdminEditionService` with `ObjectIdStore`/`HibernateObjectIdStore`; the WAR builds.
 
 ## 3. Tests
 
-- [ ] 3.1 Compile the three queries offline and check their SQL filters (`EID=?`, the `CATEGORY_JOIN` join, `CID=?` and `distinct`); unit-test the answer method with a fake store: ids, empty edition, unknown edition 404, `category=abc` 400, store failure 500. Check: `mvn -B -o -Dtest='Admin*Test' test` passes.
-- [ ] 3.2 Revert evidence: drop the category condition from the category query, and drop the edition-existence 404; each fails a test. Restore from copies and confirm with `cmp`. Check: logs in `/home/dgj/cumulus-loader-evidence/<run>/`.
+- [x] 3.1 Compile the three queries offline and check their SQL filters (`EID=?`, the `CATEGORY_JOIN` join, `CID=?` and `distinct`); unit-test the answer method with a fake store: ids, empty edition, unknown edition 404, `category=abc` 400, store failure 500. Check: `mvn -B -o -Dtest='Admin*Test' test` passes. Result: 38 `Admin*` tests pass (11 new); the category SQL filters on the joined `CATEGORY.ID`, joined on `CATEGORY_JOIN.CID`, not on `CID=?` directly.
+- [x] 3.2 Revert evidence: drop the category condition from the category query, and drop the edition-existence 404; each fails a test. Restore from copies and confirm with `cmp`. Check: logs in `/home/dgj/cumulus-loader-evidence/<run>/`. Result: no category condition failed 1 test, no edition-existence 404 failed 5; both files restored, `cmp` identical; logs in `run183/3.2-mutant-{a,b}.log`.
 
 ## 4. Docs
 
-- [ ] 4.1 `changelog.txt` entry under the unreleased version, with the `/admin/*` deployment condition. Check: `grep -n "object-ids" changelog.txt`.
+- [x] 4.1 `changelog.txt` entry under the unreleased version, with the `/admin/*` deployment condition. Check: `grep -n "object-ids" changelog.txt`. Result: line added under `v.3.0.15`.
 
 ## 5. Demo (legacy stack)
 

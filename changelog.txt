@@ -1,6 +1,7 @@
 v.3.0.15
 - new endpoint GET /admin/editions: JSON list of editions with their Cumulus configuration (read-only, no authentication yet; lists hidden editions too, so restrict /admin/* at the network or proxy before deploying)
 - new endpoint DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}: deletes one object from the database and Solr, keeping objects with comments or tags (no authentication yet, so restrict /admin/* to the loader at the proxy or network level before deploying; a proxy path rule must also hold against //admin, %61dmin and admin;x forms, so otherwise use an allowlist)
+- new endpoint GET /admin/editions/{medium}/{collection}/{year}/{month}/{edition}/object-ids: the edition's object ids as plain text, one per line; ?category=N lists one category and its subcategories (read-only, no authentication yet, so restrict /admin/* to the loader at the proxy or network level before deploying)
 v.3.0.14
 - fixed bug in edition service causing db  transactions not to be closed
 v.3.0.12
