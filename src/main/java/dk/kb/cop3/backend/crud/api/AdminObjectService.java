@@ -33,12 +33,13 @@ public class AdminObjectService {
      * @param year       third part of the object id, kept as text
      * @param month      fourth part of the object id
      * @param edition    fifth part of the object id
-     * @param id         last part of the object id
+     * @param id         last part of the object id, {@code object} followed by digits; anything else gets 404
      * @return 204 when the object is deleted or unknown, 409 when it has comments or tags,
      * 502 when Solr does not confirm the delete, or 500 when the database fails; errors have a fixed plain-text body
      */
     @DELETE
-    @Path("/{medium}/{collection}/{year}/{month}/{edition}/{id}")
+    // Object ids only: unknown ids are deleted in Solr too, where categories (subject<N>) share the core.
+    @Path("/{medium}/{collection}/{year}/{month}/{edition}/{id: object[0-9]+}")
     public Response deleteObject(@PathParam("medium") String medium,
                                  @PathParam("collection") String collection,
                                  @PathParam("year") String year,
@@ -53,7 +54,7 @@ public class AdminObjectService {
             CopSolrClient solr = new CopSolrClient(session);
             return delete(objectId, new HibernateObjectStore(session), solr::deleteCobjectFromSolr);
         } catch (RuntimeException e) {
-            logger.error("Could not delete {}", objectId, e);
+            logger.error("Could not delete {}", logSafe(objectId), e);
             return plainText(Response.Status.INTERNAL_SERVER_ERROR, "delete failed");
         } finally {
             if (session != null) {
@@ -87,15 +88,15 @@ public class AdminObjectService {
             try {
                 solrDelete.accept(id);
             } catch (RuntimeException e) {
-                logger.error("Could not delete {} from Solr", id, e);
+                logger.error("Could not delete {} from Solr", logSafe(id), e);
                 rollbackQuietly(db, id);
                 return plainText(Response.Status.BAD_GATEWAY, "search index unavailable");
             }
             db.commit();
-            logger.info("Delete of {}: {}", id, lastState == null ? "not found" : "deleted");
+            logger.info("Delete of {}: {}", logSafe(id), lastState == null ? "not found" : "deleted");
             return Response.noContent().build();
         } catch (RuntimeException e) {
-            logger.error("Could not delete {}", id, e);
+            logger.error("Could not delete {}", logSafe(id), e);
             rollbackQuietly(db, id);
             return plainText(Response.Status.INTERNAL_SERVER_ERROR, "delete failed");
         }
@@ -123,9 +124,19 @@ public class AdminObjectService {
                 (Geometry) lastState[4]);
     }
 
+    /**
+     * Keeps a line break in an id from forging a log line; the path segments are free text.
+     *
+     * @param id the object id
+     * @return the id with CR and LF replaced by {@code _}
+     */
+    static String logSafe(String id) {
+        return id.replace('\r', '_').replace('\n', '_');
+    }
+
     private static Response refuse(String id, ObjectStore db, String userContent) {
         rollbackQuietly(db, id);
-        logger.info("Delete of {}: has {}", id, userContent);
+        logger.info("Delete of {}: has {}", logSafe(id), userContent);
         return plainText(Response.Status.CONFLICT, "object has " + userContent);
     }
 
@@ -133,7 +144,7 @@ public class AdminObjectService {
         try {
             db.rollback();
         } catch (RuntimeException e) {
-            logger.warn("Rollback of the delete of {} failed", id, e);
+            logger.warn("Rollback of the delete of {} failed", logSafe(id), e);
         }
     }
 

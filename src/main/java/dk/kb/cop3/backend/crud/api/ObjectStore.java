@@ -9,7 +9,7 @@ import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
 interface ObjectStore {
 
     /**
-     * Reads what the audit row keeps of an object.
+     * Reads what the audit row keeps of an object, and locks its row until the transaction ends.
      *
      * @param id the object id
      * @return id, edition id, mods, objVersion and point, in that order, or null when there is no such object

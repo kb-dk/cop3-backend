@@ -1,6 +1,8 @@
 package dk.kb.cop3.backend.crud.api;
 
 import dk.kb.cop3.backend.crud.database.hibernate.AuditTrail;
+import org.hibernate.LockMode;
+import org.hibernate.LockOptions;
 import org.hibernate.Session;
 
 /** The {@link ObjectStore} on one Hibernate session with an open transaction. */
@@ -29,7 +31,11 @@ class HibernateObjectStore implements ObjectStore {
     /** {@inheritDoc} */
     @Override
     public java.lang.Object[] lastState(String id) {
-        return session.createQuery(LAST_STATE_QUERY, java.lang.Object[].class).setParameter("id", id).uniqueResult();
+        // Locks the row so tag and comment inserts wait. Not setLockMode("o", ..): a projection ignores alias locks.
+        return session.createQuery(LAST_STATE_QUERY, java.lang.Object[].class)
+                .setParameter("id", id)
+                .setLockOptions(new LockOptions(LockMode.PESSIMISTIC_WRITE))
+                .uniqueResult();
     }
 
     /** {@inheritDoc} */
