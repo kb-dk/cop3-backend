@@ -19,7 +19,7 @@
 
 ## 4. Docs
 
-- [ ] 4.1 Add the endpoint to `changelog.txt` in its existing format, with the deployment condition (restrict `/admin/*` to the loader until auth exists). Check: `grep -n "admin/objects" changelog.txt` shows the entry.
+- [x] 4.1 Add the endpoint to `changelog.txt` in its existing format, with the deployment condition (restrict `/admin/*` to the loader until auth exists). Check: `grep -n "admin/objects" changelog.txt` shows the entry.
 
 ## 5. Demo (user, legacy stack)
 
