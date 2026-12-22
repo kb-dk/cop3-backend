@@ -23,8 +23,8 @@
 
 ## 5. Demo (user, legacy stack)
 
-- [ ] 5.1 Deploy the WAR to the legacy stack. Pick a test object with no comments or tags, and note the Solr count for its edition (counts only).
-  1. `curl -X DELETE` its admin URL, timing the call: 204; its syndication URL now answers 404, the edition's Solr count is one lower, and, counts only, `select count(*) from category_join where oid = '<id>'` gives 0 and `select count(*) from audit_trail where oid = '<id>' and deleted = 'Y'` gives 1.
+- [x] 5.1 Deploy the WAR to the legacy stack. Pick a test object with no comments or tags, and note the Solr count for its edition (counts only).
+  1. `curl -X DELETE` its admin URL, timing the call: 204; its syndication URL now answers an empty feed, the edition's Solr count is one lower, and, counts only, `select count(*) from category_join where oid = '<id>'` gives 0 and `select count(*) from audit_trail where oid = '<id>' and deleted = 'Y'` gives 1.
   2. Repeat the call: 204, and the audit count with `deleted = 'Y'` is still 1.
   3. An object with a comment or tag, if the local database has one: 409 with the reason, and the object is still there.
   4. Stop the Solr container, delete another object: 502, and the object is still in the database. Start Solr, repeat: 204.
@@ -32,6 +32,13 @@
   6. Restore the deleted objects by publishing their category again with the loader.
 
   Check: each step behaves as written; record the result here.
+  - Result (user, 2026-12-22, legacy stack, WAR from `1bdfb48`):
+    1. Object with 14 category links, no tags or comments, 3 audit rows: 204 in 0.21 s; Solr 0, object 0, category links 0, audit rows 4 with one `deleted = 'Y'`. Its syndication URL gives an empty RSS feed (200, no items), as for any unknown id; the task text expected 404 by mistake.
+    2. Repeat: 204 in 0.03 s, nothing changed.
+    3. Not run: the local database has no comments and no tags (0 objects in `tag_join`). The 409 is proven only by the unit tests.
+    4. Solr stopped: 502, object and its 8 category links unchanged, no audit row (rolled back); log `Could not delete … from Solr`. Solr started, repeat: 204, all gone, one audit row.
+    5. `GET /admin/editions`, `/editions/` and a syndication URL: 200; `DELETE /admin/editions`: 405.
+    6. Restoring left to the user; the local copy keeps the two objects deleted until their categories are published again.
 
 ## Workflow follow-up
 
