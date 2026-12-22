@@ -22,8 +22,8 @@ With `?category=<N>`, the list SHALL hold only the edition's objects linked to t
 - **WHEN** no object of the edition is linked to that category
 - **THEN** the answer is 200 with an empty body
 
-### Requirement: Bad requests to the object list
-An edition that does not exist SHALL give 404 with the plain-text body `edition not found`. A `category` that is not a whole number SHALL give 400 with the plain-text body `category must be a whole number`. A database failure SHALL give 500 with the plain-text body `object ids unavailable`. No answer SHALL contain a stack trace, SQL or connection details.
+### Requirement: Errors of the object list
+An edition that does not exist SHALL give 404 with the plain-text body `edition not found`. A `category` that is not a whole number in the 32-bit integer range SHALL give 400 with the plain-text body `category must be a whole number`. A database failure SHALL give 500 with the plain-text body `object ids unavailable`. No answer SHALL contain a stack trace, SQL or connection details.
 
 #### Scenario: Unknown edition
 - **WHEN** the edition does not exist

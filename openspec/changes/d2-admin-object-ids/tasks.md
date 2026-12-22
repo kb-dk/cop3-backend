@@ -25,3 +25,8 @@
 
 - The PR targets `feature/cumulus-loader`.
 - After merge: archive this change, then `openspec validate --specs --strict`.
+
+## 6. Review fixes (runs 184–187)
+
+- [x] 6.1 Test that runs `HibernateObjectIdStore.editionExists` against a JDBC stand-in (counts 0 and 1, bound edition id). Result: 39 `Admin*` tests pass; the mutant `> 0` → `>= 0` fails it (`run188/m6.log`), restored and confirmed with `cmp`.
+- [x] 6.2 Text: 400 rule says "in the 32-bit integer range"; requirement renamed "Errors of the object list"; changelog repeats the proxy path-rule caveat; proposal says 50 bytes per id and names the store classes. Check: `openspec validate d2-admin-object-ids --strict`.

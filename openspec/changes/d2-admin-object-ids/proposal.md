@@ -15,7 +15,7 @@ Non-breaking for existing clients (luftfoto, Annotator, the old cumulus-data-job
 
 Out of scope:
 - Authentication for `/admin/*` (later, separate change; the proxy restriction applies meanwhile).
-- Paging: one edition's ids fit in one answer (about 45 bytes per id, so about 1 MB for 20,000 objects).
+- Paging: one edition's ids fit in one answer (about 50 bytes per id, so about 1 MB for 20,000 objects).
 - Indexing, counts and other object data (phase 2 adds what reindex needs).
 - Objects in Solr but not in the database.
 
@@ -28,6 +28,6 @@ Out of scope:
 
 ## Impact
 
-- `AdminEditionService` (or a sibling resource under `/admin/editions`), its tests, `changelog.txt`.
+- `AdminEditionService`, the new `ObjectIdStore` and `HibernateObjectIdStore`, their tests, `changelog.txt`.
 - Read-only queries on `OBJECT` and `CATEGORY_JOIN`; no new dependencies.
 - Targets `feature/cumulus-loader`. The cumulus-loader change `del-record-deletion` depends on it.
