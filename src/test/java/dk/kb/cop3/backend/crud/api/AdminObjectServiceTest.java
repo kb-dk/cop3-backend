@@ -157,8 +157,8 @@ public class AdminObjectServiceTest {
 
     @Test
     public void control_characters_and_line_separators_in_an_id_do_not_reach_the_log() {
-        assertEquals("/a__INFO forged___/object1",
-                AdminObjectService.logSafe("/a\r\nINFO forged\u001b\u0085\u2028/object1"));
+        assertEquals("/a__INFO forged______/object1",
+                AdminObjectService.logSafe("/a\r\nINFO forged\u001b\u0085\u009b\u2028\u2029\u007f/object1"));
     }
 
     @Test

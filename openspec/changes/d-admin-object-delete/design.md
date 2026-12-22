@@ -40,7 +40,7 @@
 
 4. **Fixed plain-text bodies** (`object has comments`, `object has tags`, `search index unavailable`, `delete failed`), as in `AdminEditionService`. 409 bodies name the reason so the loader can show it per object.
 
-5. **Logging:** one INFO line per delete with the id (control characters, NEL, U+2028 and U+2029 replaced, as the five other segments are free text) and the outcome (`deleted`, `not found`, `has comments`, `has tags`); ERROR with the exception for 500 and 502. Object ids are paths without personal data.
+5. **Logging:** one INFO line per delete with the id (every Unicode control character, C0 and C1 including NEL, and U+2028 and U+2029 replaced, as the five other segments are free text) and the outcome (`deleted`, `not found`, `has comments`, `has tags`); ERROR with the exception for 500 and 502. Object ids are paths without personal data.
 
 6. **Tests without a database:**
    - The flow is a package-private static `delete(String id, ObjectStore db, Consumer<String> solrDelete)`. `ObjectStore` is a package-private top-level interface (`lastState`, `countComments`, `countTags`, `saveAudit`, `deleteAndFlush`, `commit`, `rollback`) with one Hibernate implementation. A hand-written fake proves the call order, 409, 502 with rollback, 500 on a failed commit, and the Solr delete for an unknown id, in plain JUnit.
