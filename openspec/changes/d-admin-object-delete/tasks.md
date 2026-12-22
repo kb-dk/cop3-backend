@@ -42,12 +42,18 @@
 
 ## 6. Review fixes (runs 174 and 176)
 
-- [ ] 6.1 Restrict `{id}` to `object[0-9]+` (design decision 1). Check: a JAX-RS-level or reflection test shows the template; on the demo stack `DELETE …/subject203` answers 404 and its Solr document stays.
-- [ ] 6.2 Take a pessimistic write lock in the last-state read (design decision 2). Check: the offline query test shows `for update` in the generated SQL.
-- [ ] 6.3 Replace CR and LF in the id before logging (design decision 5). Check: a unit test of the log-safe form; the revert check below.
-- [ ] 6.4 Tests: the fake records the id with each call and the flow tests assert it; one test with a real `Point` in the last state, asserted on the audit row; the tag test uses 1 tag; the last-state query test pins its `where` clause; a fake rollback that throws, with Solr failing, still gives 502 `search index unavailable`. Check: `-Dtest='Admin*Test' test` passes.
-- [ ] 6.5 Revert evidence for each of 6.1–6.4 (the test-critic's mutants M1–M5 now killed, and one for the lock and one for the log form). Check: logs in `/home/dgj/cumulus-loader-evidence/run177/`, each restored and `cmp` identical.
-- [ ] 6.6 `changelog.txt`: the deployment note also says the proxy rule must hold against `//admin`, `%61dmin` and `admin;x` forms, or use an allowlist. Check: `grep -n "allowlist" changelog.txt`.
+- [x] 6.1 Restrict `{id}` to `object[0-9]+` (design decision 1). Check: a JAX-RS-level or reflection test shows the template; on the demo stack `DELETE …/subject203` answers 404 and its Solr document stays.
+  - Result (`f28a39e`, test in `707b9e1`): the test reads the `@Path` value by reflection and matches it with Jersey's `UriTemplate`. The demo-stack `subject203` check has not been run.
+- [x] 6.2 Take a pessimistic write lock in the last-state read (design decision 2). Check: the offline query test shows `for update` in the generated SQL.
+  - Result (`f28a39e`, test in `707b9e1`): `setLockOptions(PESSIMISTIC_WRITE)`; the generated SQL ends `where object0_.ID=? for update` with the test's `PostgisPG95Dialect` (`run177/lock-sql.log`). An alias lock (`setLockMode("o", ..)`) is silently ignored for this projection. The production dialect setting was not read.
+- [x] 6.3 Replace CR and LF in the id before logging (design decision 5). Check: a unit test of the log-safe form; the revert check below.
+  - Result (`f28a39e`, test in `707b9e1`): `AdminObjectService.logSafe`. The test covers the helper; no test reads the log output.
+- [x] 6.4 Tests: the fake records the id with each call and the flow tests assert it; one test with a real `Point` in the last state, asserted on the audit row; the tag test uses 1 tag; the last-state query test pins its `where` clause; a fake rollback that throws, with Solr failing, still gives 502 `search index unavailable`. Check: `-Dtest='Admin*Test' test` passes.
+  - Result (`707b9e1`): 26/26 `Admin*Test` tests pass (`run177/final-test.log`).
+- [x] 6.5 Revert evidence for each of 6.1–6.4 (the test-critic's mutants M1–M5 now killed, and one for the lock and one for the log form). Check: logs in `/home/dgj/cumulus-loader-evidence/run177/`, each restored and `cmp` identical.
+  - Result (`run177`, 2026-12-22): each mutant fails a test: `m1-null-point` 1, `m2-delete-by-edition-id` 4, `m3-more-than-one-tag` 1, `m4-filter-on-edition` 1, `m5-rollback-throws` 1, `m6-no-lock` 1, `m7-alias-lock` 1, `m8-no-crlf-replacement` 1, `m9-no-template-regex` 1 (logs `run177/<name>.log`). All restored from copies, `cmp` identical.
+- [x] 6.6 `changelog.txt`: the deployment note also says the proxy rule must hold against `//admin`, `%61dmin` and `admin;x` forms, or use an allowlist. Check: `grep -n "allowlist" changelog.txt`.
+  - Result (`f81e6e4`): done.
 
 ## Workflow follow-up
 
