@@ -40,6 +40,15 @@
     5. `GET /admin/editions`, `/editions/` and a syndication URL: 200; `DELETE /admin/editions`: 405.
     6. Restoring left to the user; the local copy keeps the two objects deleted until their categories are published again.
 
+## 6. Review fixes (runs 174 and 176)
+
+- [ ] 6.1 Restrict `{id}` to `object[0-9]+` (design decision 1). Check: a JAX-RS-level or reflection test shows the template; on the demo stack `DELETE …/subject203` answers 404 and its Solr document stays.
+- [ ] 6.2 Take a pessimistic write lock in the last-state read (design decision 2). Check: the offline query test shows `for update` in the generated SQL.
+- [ ] 6.3 Replace CR and LF in the id before logging (design decision 5). Check: a unit test of the log-safe form; the revert check below.
+- [ ] 6.4 Tests: the fake records the id with each call and the flow tests assert it; one test with a real `Point` in the last state, asserted on the audit row; the tag test uses 1 tag; the last-state query test pins its `where` clause; a fake rollback that throws, with Solr failing, still gives 502 `search index unavailable`. Check: `-Dtest='Admin*Test' test` passes.
+- [ ] 6.5 Revert evidence for each of 6.1–6.4 (the test-critic's mutants M1–M5 now killed, and one for the lock and one for the log form). Check: logs in `/home/dgj/cumulus-loader-evidence/run177/`, each restored and `cmp` identical.
+- [ ] 6.6 `changelog.txt`: the deployment note also says the proxy rule must hold against `//admin`, `%61dmin` and `admin;x` forms, or use an allowlist. Check: `grep -n "allowlist" changelog.txt`.
+
 ## Workflow follow-up
 
 - The PR targets `feature/cumulus-loader`, not `master`.

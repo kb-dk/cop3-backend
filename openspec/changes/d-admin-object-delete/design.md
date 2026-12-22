@@ -19,15 +19,15 @@
 - A repeat after any failure finishes the job.
 
 **Non-Goals:**
-- Guarding against a comment or tag added between the check and the delete (one operator, a rare event). In that window the bulk delete removes the new `TAG_JOIN` rows with the object, and a new comment is left orphaned (or answers 500 if a foreign key exists).
+- Guarding against a writer that adds a tag or comment without touching the `OBJECT` row: the lock (decision 2) holds only against writers that lock or update that row; an insert into `TAG_JOIN` alone takes only a key-share lock on it, which the `for update` lock blocks, so it waits.
 - A delete history beyond the existing audit trail and the log line.
 
 ## Decisions
 
-1. **One resource class, `AdminObjectService`, at `@Path("/admin/objects")`,** with one `@DELETE` method on `{medium}/{collection}/{year}/{month}/{edition}/{id}`. The id is built exactly as `CreateService` builds it, but all six segments are `String` (`CreateService` GET declares `int year`, which would turn `02011` into `2011` and give 404 for a non-numeric year). *Alternative:* one `{id: .+}` segment; rejected, because the six-segment shape matches the existing write endpoints and the loader already has those segments.
+1. **One resource class, `AdminObjectService`, at `@Path("/admin/objects")`,** with one `@DELETE` method on `{medium}/{collection}/{year}/{month}/{edition}/{id: object[0-9]+}`. The pattern keeps category documents (`<edition>/subject<N>`, `opml2solr.xsl`) out of reach, because an unknown id still deletes in Solr (decision 3); `SolrizrService` restricts its id the same way. Any other last segment gets Jersey's 404. The id is built exactly as `CreateService` builds it, but all six segments are `String` (`CreateService` GET declares `int year`, which would turn `02011` into `2011` and give 404 for a non-numeric year). *Alternative:* one `{id: .+}` segment; rejected, because the six-segment shape matches the existing write endpoints and the loader already has those segments.
 
 2. **Order inside one transaction: read, check, audit, delete, flush, Solr, commit.**
-   - Read the last state with a projection (`select o.id, o.edition.id, o.mods, o.objVersion, o.point from Object o where o.id = :id`), never the full entity (see Context). No row → not found (decision 3).
+   - Read the last state with a projection (`select o.id, o.edition.id, o.mods, o.objVersion, o.point from Object o where o.id = :id`) under a pessimistic write lock (`for update`), never the full entity (see Context). No row → not found (decision 3). The lock makes a tag or comment added by another writer wait until this delete ends, instead of being deleted with the object in the window between the counts and the delete.
    - Count comments (`select count(c) from Comment c where c.xlink_to = :id`) and tags (`select count(t) from TagJoin t where t.object.id = :id`); either above 0 → rollback, 409.
    - Save one `AuditTrail` row (decision 7).
    - Bulk HQL `delete from Object o where o.id = :id`, then `flush`. Hibernate 5.4.24 first deletes the object's rows in every many-to-many table (`CATEGORY_JOIN`, `TAG_JOIN`), then the `OBJECT` row (`DeleteExecutor`, lines 106–151 and 171–177).
@@ -40,7 +40,7 @@
 
 4. **Fixed plain-text bodies** (`object has comments`, `object has tags`, `search index unavailable`, `delete failed`), as in `AdminEditionService`. 409 bodies name the reason so the loader can show it per object.
 
-5. **Logging:** one INFO line per delete with the id and the outcome (`deleted`, `not found`, `has comments`, `has tags`); ERROR with the exception for 500 and 502. Object ids are paths without personal data.
+5. **Logging:** one INFO line per delete with the id (CR and LF replaced, as the five other segments are free text) and the outcome (`deleted`, `not found`, `has comments`, `has tags`); ERROR with the exception for 500 and 502. Object ids are paths without personal data.
 
 6. **Tests without a database:**
    - The flow is a package-private static `delete(String id, ObjectStore db, Consumer<String> solrDelete)`. `ObjectStore` is a package-private top-level interface (`lastState`, `countComments`, `countTags`, `saveAudit`, `deleteAndFlush`, `commit`, `rollback`) with one Hibernate implementation. A hand-written fake proves the call order, 409, 502 with rollback, 500 on a failed commit, and the Solr delete for an unknown id, in plain JUnit.

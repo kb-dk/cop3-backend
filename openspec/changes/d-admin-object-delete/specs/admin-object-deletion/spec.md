@@ -15,6 +15,13 @@ Lets the loader delete one COP object, from the database and from Solr, without 
 - **WHEN** an object is deleted
 - **THEN** every other object in the same edition and category is still in the database and in Solr
 
+### Requirement: Only object ids
+A delete SHALL answer 404 and change nothing in the database or in Solr when the last path segment is not `object` followed by digits, so other documents in the same Solr core, such as categories (`subject<N>`), cannot be deleted through this endpoint.
+
+#### Scenario: Category id
+- **WHEN** a delete names `.../subject203`
+- **THEN** the answer is 404, and the Solr document with that id is still there
+
 ### Requirement: Repeating a delete
 A delete of an id that is not in the database SHALL answer 204 and SHALL still remove any Solr document with that id.
 
@@ -45,7 +52,7 @@ When Solr does not confirm the delete, the answer SHALL be 502 with the plain-te
 - **THEN** the answer is 502, the object, its category links and its audit trail are as before the call, and a later repeat of the call, with Solr up, answers 204
 
 ### Requirement: Errors and logging
-A database failure SHALL answer 500 with the plain-text body `delete failed`. No answer from this endpoint SHALL contain a stack trace, SQL, a Solr URL or connection details. Each delete SHALL log one line with the object id and the outcome.
+A database failure SHALL answer 500 with the plain-text body `delete failed`. No answer from this endpoint SHALL contain a stack trace, SQL, a Solr URL or connection details. Each delete SHALL log one line with the object id and the outcome; CR and LF in the id SHALL NOT reach the log.
 
 #### Scenario: Database failure
 - **WHEN** the database fails during a delete
