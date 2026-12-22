@@ -5,11 +5,11 @@ Lets the loader delete one COP object, from the database and from Solr, without 
 ## ADDED Requirements
 
 ### Requirement: Delete one object
-`DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}` SHALL delete the object whose id is `/{medium}/{collection}/{year}/{month}/{edition}/{id}` from the database, together with its category links, and its document from Solr, and answer 204 with no body. Audit trail rows for the object SHALL stay.
+`DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}` SHALL delete the object whose id is `/{medium}/{collection}/{year}/{month}/{edition}/{id}` from the database, together with its category links, and its document from Solr, and answer 204 with no body. Existing audit trail rows SHALL stay, and the delete SHALL add one audit trail row with the object's last MODS, marked deleted.
 
 #### Scenario: Object deleted
 - **WHEN** the object exists and has no comments or tags
-- **THEN** the answer is 204, the object and its category links are gone from the database, a Solr query for its id finds nothing, and its audit trail rows are still there
+- **THEN** the answer is 204, the object and its category links are gone from the database, a Solr query for its id finds nothing, its earlier audit trail rows are still there, and one new audit trail row holds its last MODS with the deleted mark
 
 #### Scenario: Other objects untouched
 - **WHEN** an object is deleted
@@ -20,7 +20,7 @@ A delete of an id that is not in the database SHALL answer 204 and SHALL still r
 
 #### Scenario: Unknown object
 - **WHEN** no object has the id
-- **THEN** the answer is 204 and nothing in the database changes
+- **THEN** the answer is 204, no row is deleted from `OBJECT` or `CATEGORY_JOIN`, and no audit trail row is added
 
 #### Scenario: Leftover Solr document
 - **WHEN** the database has no object with the id but Solr still has a document with it
@@ -42,10 +42,10 @@ When Solr does not confirm the delete, the answer SHALL be 502 with the plain-te
 
 #### Scenario: Solr down
 - **WHEN** Solr cannot be reached during a delete
-- **THEN** the answer is 502, the object and its category links are still in the database, and a later repeat of the call, with Solr up, answers 204
+- **THEN** the answer is 502, the object, its category links and its audit trail are as before the call, and a later repeat of the call, with Solr up, answers 204
 
 ### Requirement: Errors and logging
-A database failure SHALL answer 500 with the plain-text body `delete failed`. No answer SHALL contain a stack trace, SQL, a Solr URL or connection details. Each delete SHALL log one line with the object id and the outcome.
+A database failure SHALL answer 500 with the plain-text body `delete failed`. No answer from this endpoint SHALL contain a stack trace, SQL, a Solr URL or connection details. Each delete SHALL log one line with the object id and the outcome.
 
 #### Scenario: Database failure
 - **WHEN** the database fails during a delete

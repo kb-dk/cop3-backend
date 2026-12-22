@@ -2,16 +2,16 @@
 
 ## 1. Check the database
 
-- [ ] 1.1 The user lists the foreign keys that point at `OBJECT` in the local legacy COP database, printing constraint definitions only, no rows: `docker exec <postgres container> psql -U <user> -d <db> -c "select conrelid::regclass, conname, pg_get_constraintdef(oid) from pg_constraint where confrelid = 'object'::regclass"`. Check: the output is recorded here; if a table other than `CATEGORY_JOIN`, `TAG_JOIN` or `COMMENTS` holds one, design decision 2 is revised before task 2.1.
+- [ ] 1.1 The user lists the foreign keys that point at `OBJECT` in the local legacy COP database, printing constraint definitions only, no rows: `docker exec <postgres container> psql -U <user> -d <db> -c "select conrelid::regclass, conname, pg_get_constraintdef(oid) from pg_constraint where confrelid = 'object'::regclass"`. Also list triggers on `OBJECT` (`select tgname, pg_get_triggerdef(oid) from pg_trigger where tgrelid = 'object'::regclass and not tgisinternal`), and, counts only, comments whose `xlink_to` does not start with `/` (`select count(*) filter (where xlink_to like '/%'), count(*) filter (where xlink_to not like '/%') from comments`). Check: the output is recorded here. Design decision 2 is revised before task 2.1 if a table other than `CATEGORY_JOIN`, `TAG_JOIN` or `COMMENTS` holds a foreign key, any key is `ON DELETE CASCADE` or `DEFERRABLE`, a trigger exists, or the second comment count is above 0.
 
 ## 2. Endpoint
 
-- [ ] 2.1 Add `AdminObjectService` in `dk.kb.cop3.backend.crud.api`: `DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}` with the order, answers and log lines of design decisions 2–5, and Javadoc on the class and the non-private members. Check: `mvn -B -DskipTests package` builds `target/cop3-backend.war` (JDK 11 Maven container).
+- [ ] 2.1 Add `AdminObjectService` in `dk.kb.cop3.backend.crud.api`: `DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}` with the `ObjectStore` seam, order, audit row, answers and log lines of design decisions 2–7, and Javadoc on the class and the non-private members. Check: `mvn -B -DskipTests package` builds `target/cop3-backend.war` (JDK 11 Maven container).
 
 ## 3. Tests
 
-- [ ] 3.1 Compile the two count queries in the offline `SessionFactory` test, and unit-test the outcome-to-response mapping (each status and fixed body). Check: `mvn -B -Dtest='Admin*Test' test` passes.
-- [ ] 3.2 Revert evidence: change the tag query's property path and the query test fails; swap two bodies in the mapping and the mapping test fails. Restore from copies and confirm with `cmp`. Check: logs in the evidence folder.
+- [ ] 3.1 With a hand-written `ObjectStore` fake, unit-test `delete(...)`: deleted (audit saved before the delete, Solr after flush, commit last), not found (Solr still called, no audit), comment and tag (409, no delete, no Solr), Solr throws (rollback, no commit, 502), commit throws (500); each fixed body. In the offline `SessionFactory` test, compile the four HQL constants and check the tag count's SQL filters on `oid` without a join. Check: `mvn -B -Dtest='Admin*Test' test` passes.
+- [ ] 3.2 Revert evidence: move the Solr call after the commit and a flow test fails; drop the Solr call for an unknown id and a flow test fails; change the tag query's property path and the query test fails. Restore from copies and confirm with `cmp`. Check: logs in `/home/dgj/cumulus-loader-evidence/<run>/`.
 
 ## 4. Docs
 
@@ -20,8 +20,8 @@
 ## 5. Demo (user, legacy stack)
 
 - [ ] 5.1 Deploy the WAR to the legacy stack. Pick a test object with no comments or tags, and note the Solr count for its edition (counts only).
-  1. `curl -X DELETE` its admin URL: 204; its syndication URL now answers 404, and the edition's Solr count is one lower.
-  2. Repeat the call: 204.
+  1. `curl -X DELETE` its admin URL, timing the call: 204; its syndication URL now answers 404, the edition's Solr count is one lower, and, counts only, `select count(*) from category_join where oid = '<id>'` gives 0 and `select count(*) from audit_trail where oid = '<id>' and deleted = 'Y'` gives 1.
+  2. Repeat the call: 204, and the audit count with `deleted = 'Y'` is still 1.
   3. An object with a comment or tag, if the local database has one: 409 with the reason, and the object is still there.
   4. Stop the Solr container, delete another object: 502, and the object is still in the database. Start Solr, repeat: 204.
   5. `GET /admin/editions` and `/editions/` answer as before.
