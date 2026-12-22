@@ -117,6 +117,31 @@ public class AdminEditionQueryTest {
     }
 
     @Test
+    public void the_edition_count_filters_on_the_edition_id() {
+        String sql = sqlOf(HibernateObjectIdStore.EDITION_COUNT_QUERY);
+
+        assertTrue(sql.matches("(?i)select count\\(\\w+\\.ID\\) .* from EDITION \\w+ where \\w+\\.ID=\\?"), sql);
+    }
+
+    @Test
+    public void the_object_id_list_filters_on_the_edition_and_is_sorted() {
+        String sql = sqlOf(HibernateObjectIdStore.OBJECT_IDS_QUERY);
+
+        assertTrue(sql.matches(".* from OBJECT \\w+ where \\w+\\.EID=\\? order by \\w+\\.ID"), sql);
+    }
+
+    @Test
+    public void the_category_list_is_distinct_and_filters_on_the_edition_and_the_category_link() {
+        String sql = sqlOf(HibernateObjectIdStore.CATEGORY_OBJECT_IDS_QUERY);
+
+        assertTrue(sql.startsWith("select distinct "), sql);
+        // The filter is on the joined CATEGORY row, so the join condition is what ties it to the link's CID.
+        assertTrue(sql.matches(".* join CATEGORY_JOIN (\\w+) on (\\w+)\\.ID=\\1\\.OID"
+                + " inner join CATEGORY (\\w+) on \\1\\.CID=\\3\\.ID"
+                + " where \\2\\.EID=\\? and \\3\\.ID=\\? order by \\2\\.ID"), sql);
+    }
+
+    @Test
     public void tag_count_filters_on_oid_without_joining_the_object_table() {
         String sql = sqlOf(HibernateObjectStore.TAG_COUNT_QUERY);
 
