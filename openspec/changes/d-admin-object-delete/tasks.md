@@ -33,7 +33,7 @@
 
   Check: each step behaves as written; record the result here.
   - Result (user, 2026-12-22, legacy stack, WAR from `1bdfb48`):
-    1. Object with 14 category links, no tags or comments, 3 audit rows: 204 in 0.21 s; Solr 0, object 0, category links 0, audit rows 4 with one `deleted = 'Y'`. Its syndication URL gives an empty RSS feed (200, no items), as for any unknown id; the task text expected 404 by mistake.
+    1. Object with 14 category links, no tags or comments, 3 audit rows: 204 in 0.21 s; Solr 0, object 0, category links 0, audit rows 4 with one `deleted = 'Y'`. Its syndication URL gives an empty RSS feed (200, no items), as for any unknown id, as for any unknown id (task text corrected from 404).
     2. Repeat: 204 in 0.03 s, nothing changed.
     3. Not run: the local database has no comments and no tags (0 objects in `tag_join`). The 409 is proven only by the unit tests.
     4. Solr stopped: 502, object and its 8 category links unchanged, no audit row (rolled back); log `Could not delete … from Solr`. Solr started, repeat: 204, all gone, one audit row.
@@ -43,8 +43,10 @@
 ## 6. Review fixes (runs 174 and 176)
 
 - [x] 6.1 Restrict `{id}` to `object[0-9]+` (design decision 1). Check: a JAX-RS-level or reflection test shows the template; on the demo stack `DELETE …/subject203` answers 404 and its Solr document stays.
+  - Demo-stack check (2026-12-22, after redeploying `210332c`): 20 deletes of `…/billeder/subject<N>` answered 404; the edition's Solr category count stayed 14,367; no delete reached the log.
   - Result (`f28a39e`, test in `707b9e1`): the test reads the `@Path` value by reflection and matches it with Jersey's `UriTemplate`. The demo-stack `subject203` check has not been run.
 - [x] 6.2 Take a pessimistic write lock in the last-state read (design decision 2). Check: the offline query test shows `for update` in the generated SQL.
+  - Proven with the PostgreSQL dialect used in tests; the production dialect is confirmed by the user before first use.
   - Result (`f28a39e`, test in `707b9e1`): `setLockOptions(PESSIMISTIC_WRITE)`; the generated SQL ends `where object0_.ID=? for update` with the test's `PostgisPG95Dialect` (`run177/lock-sql.log`). An alias lock (`setLockMode("o", ..)`) is silently ignored for this projection. The production dialect setting was not read.
 - [x] 6.3 Replace CR and LF in the id before logging (design decision 5). Check: a unit test of the log-safe form; the revert check below.
   - Result (`f28a39e`, test in `707b9e1`): `AdminObjectService.logSafe`. The test covers the helper; no test reads the log output.
@@ -54,6 +56,20 @@
   - Result (`run177`, 2026-12-22): each mutant fails a test: `m1-null-point` 1, `m2-delete-by-edition-id` 4, `m3-more-than-one-tag` 1, `m4-filter-on-edition` 1, `m5-rollback-throws` 1, `m6-no-lock` 1, `m7-alias-lock` 1, `m8-no-crlf-replacement` 1, `m9-no-template-regex` 1 (logs `run177/<name>.log`). All restored from copies, `cmp` identical.
 - [x] 6.6 `changelog.txt`: the deployment note also says the proxy rule must hold against `//admin`, `%61dmin` and `admin;x` forms, or use an allowlist. Check: `grep -n "allowlist" changelog.txt`.
   - Result (`f81e6e4`): done.
+
+## 7. Second review fixes (runs 178–180)
+
+- [ ] 7.1 `logSafe` replaces every character below 0x20, 0x7F, U+0085, U+2028 and U+2029 (design decision 5). Check: a unit test with ESC, NEL and U+2028; a mutant back to CR/LF only fails it.
+- [ ] 7.2 A 409 test with a failing rollback still answers 409 with its fixed body. Check: the mutant `refuse` calling `db.rollback()` directly fails it.
+- [ ] 7.3 The lock test asserts the whole statement `lastState()` sends equals the SQL of `LAST_STATE_QUERY` plus ` for update`. Check: the mutant filtering on `o.edition.id` with the lock kept fails it.
+- [ ] 7.4 The template test refuses a bare `object`. Check: the mutant `object[0-9]*` fails it.
+- [ ] 7.5 Javadoc on the four HQL constants; `ObjectStore`'s delete Javadoc names the category and tag links; the `//` comment between `@DELETE` and `@Path` moves above `@DELETE`. Check: `-Dtest='Admin*Test' test` passes.
+
+## 8. Before first production use (user)
+
+- Run the task 1.1 queries on the production database (counts and definitions only): foreign keys on `COMMENTS.XLINK_TO` and `TAG_JOIN.OID` to `OBJECT`, no cascade, no triggers.
+- Confirm the production Hibernate dialect extends `PostgreSQL95Dialect`, so the lock renders as `for update`.
+- Set up the proxy rule for `/admin/*` as `changelog.txt` says.
 
 ## Workflow follow-up
 

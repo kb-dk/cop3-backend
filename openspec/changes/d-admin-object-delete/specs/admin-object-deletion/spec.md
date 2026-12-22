@@ -52,7 +52,7 @@ When Solr does not confirm the delete, the answer SHALL be 502 with the plain-te
 - **THEN** the answer is 502, the object, its category links and its audit trail are as before the call, and a later repeat of the call, with Solr up, answers 204
 
 ### Requirement: Errors and logging
-A database failure SHALL answer 500 with the plain-text body `delete failed`. No answer from this endpoint SHALL contain a stack trace, SQL, a Solr URL or connection details. Each delete SHALL log one line with the object id and the outcome; CR and LF in the id SHALL NOT reach the log.
+A database failure SHALL answer 500 with the plain-text body `delete failed`. No answer from this endpoint SHALL contain a stack trace, SQL, a Solr URL or connection details. Each delete SHALL log one line with the object id and the outcome; control characters and line separators in the id SHALL NOT reach the log.
 
 #### Scenario: Database failure
 - **WHEN** the database fails during a delete

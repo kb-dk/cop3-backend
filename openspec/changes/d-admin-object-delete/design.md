@@ -4,7 +4,7 @@
 
 - Objects live in the `OBJECT` table (Hibernate entity `Object`, `Object.hbm.xml`, Hibernate 5.4.24). An object id is the full path, e.g. `/images/luftfo/2011/maj/luftfoto/object12345`; `CreateService` builds it from the same six path segments this endpoint uses.
 - Rows that point at an object, from the mappings: `CATEGORY_JOIN.OID` (set `categories`, not inverse), `TAG_JOIN.OID` (set `keywords`, entity `TagJoin`), `COMMENTS.XLINK_TO` (set `comments`, entity `Comment`), and `AUDIT_TRAIL.OID` (no mapping to `Object`). The database's foreign keys are not visible in the repository's mappings; task 1.1 lists them.
-- `CopSolrClient.deleteCobjectFromSolr(id)` deletes by id and commits. Connection errors arrive wrapped in a `RuntimeException`; HTTP errors from Solr arrive as an unwrapped `SolrException`. Deleting an id Solr does not have succeeds (to be confirmed by demo step 5.1.2).
+- `CopSolrClient.deleteCobjectFromSolr(id)` deletes by id and commits. Connection errors arrive wrapped in a `RuntimeException`; HTTP errors from Solr arrive as an unwrapped `SolrException`. Deleting an id Solr does not have succeeds (demo step 5.1.2: the repeat answered 204).
 - `Object.deleted` is a primitive `char` while the `DELETED` column may be NULL (`Object.hbm.xml:23-25`), so loading a full entity can fail on old rows; `AdminEditionService` hit the same trap with `visiblePublic`.
 - `HibernateMetadataWriter.createAuditTrail` writes one `AUDIT_TRAIL` row per update with id `<oid>-<objVersion>`; nothing reads audit ids.
 - `dk.kb.cop3.backend.scripts.DeleteObjects` deletes from Solr first, then the row, with no check for user content.
@@ -19,12 +19,12 @@
 - A repeat after any failure finishes the job.
 
 **Non-Goals:**
-- Guarding against a writer that adds a tag or comment without touching the `OBJECT` row: the lock (decision 2) holds only against writers that lock or update that row; an insert into `TAG_JOIN` alone takes only a key-share lock on it, which the `for update` lock blocks, so it waits.
+- Guarding against writers that add user content without a foreign key to `OBJECT`: the row lock (decision 2) makes inserts into `TAG_JOIN` and `COMMENTS` wait only because their foreign keys take a key-share lock on the `OBJECT` row (task 1.1 found both locally; production is checked before first use).
 - A delete history beyond the existing audit trail and the log line.
 
 ## Decisions
 
-1. **One resource class, `AdminObjectService`, at `@Path("/admin/objects")`,** with one `@DELETE` method on `{medium}/{collection}/{year}/{month}/{edition}/{id: object[0-9]+}`. The pattern keeps category documents (`<edition>/subject<N>`, `opml2solr.xsl`) out of reach, because an unknown id still deletes in Solr (decision 3); `SolrizrService` restricts its id the same way. Any other last segment gets Jersey's 404. The id is built exactly as `CreateService` builds it, but all six segments are `String` (`CreateService` GET declares `int year`, which would turn `02011` into `2011` and give 404 for a non-numeric year). *Alternative:* one `{id: .+}` segment; rejected, because the six-segment shape matches the existing write endpoints and the loader already has those segments.
+1. **One resource class, `AdminObjectService`, at `@Path("/admin/objects")`,** with one `@DELETE` method on `{medium}/{collection}/{year}/{month}/{edition}/{id: object[0-9]+}`. The pattern keeps category documents (`<edition>/subject<N>`, `opml2solr.xsl`) out of reach, because an unknown id still deletes in Solr (decision 3); `SolrizrService` also restricts its id with a regex, though it allows subjects too. Any other last segment gets Jersey's 404. The id is built exactly as `CreateService` builds it, but all six segments are `String` (`CreateService` GET declares `int year`, which would turn `02011` into `2011` and give 404 for a non-numeric year). *Alternative:* one `{id: .+}` segment; rejected, because the six-segment shape matches the existing write endpoints and the loader already has those segments.
 
 2. **Order inside one transaction: read, check, audit, delete, flush, Solr, commit.**
    - Read the last state with a projection (`select o.id, o.edition.id, o.mods, o.objVersion, o.point from Object o where o.id = :id`) under a pessimistic write lock (`for update`), never the full entity (see Context). No row → not found (decision 3). The lock makes a tag or comment added by another writer wait until this delete ends, instead of being deleted with the object in the window between the counts and the delete.
@@ -40,7 +40,7 @@
 
 4. **Fixed plain-text bodies** (`object has comments`, `object has tags`, `search index unavailable`, `delete failed`), as in `AdminEditionService`. 409 bodies name the reason so the loader can show it per object.
 
-5. **Logging:** one INFO line per delete with the id (CR and LF replaced, as the five other segments are free text) and the outcome (`deleted`, `not found`, `has comments`, `has tags`); ERROR with the exception for 500 and 502. Object ids are paths without personal data.
+5. **Logging:** one INFO line per delete with the id (control characters, NEL, U+2028 and U+2029 replaced, as the five other segments are free text) and the outcome (`deleted`, `not found`, `has comments`, `has tags`); ERROR with the exception for 500 and 502. Object ids are paths without personal data.
 
 6. **Tests without a database:**
    - The flow is a package-private static `delete(String id, ObjectStore db, Consumer<String> solrDelete)`. `ObjectStore` is a package-private top-level interface (`lastState`, `countComments`, `countTags`, `saveAudit`, `deleteAndFlush`, `commit`, `rollback`) with one Hibernate implementation. A hand-written fake proves the call order, 409, 502 with rollback, 500 on a failed commit, and the Solr delete for an unknown id, in plain JUnit.
