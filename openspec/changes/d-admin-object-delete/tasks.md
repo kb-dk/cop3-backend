@@ -8,7 +8,7 @@
 
 ## 2. Endpoint
 
-- [ ] 2.1 Add `AdminObjectService` in `dk.kb.cop3.backend.crud.api`: `DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}` with the `ObjectStore` seam, order, audit row, answers and log lines of design decisions 2–7, and Javadoc on the class and the non-private members. Check: `mvn -B -DskipTests package` builds `target/cop3-backend.war` (JDK 11 Maven container).
+- [x] 2.1 Add `AdminObjectService` in `dk.kb.cop3.backend.crud.api`: `DELETE /admin/objects/{medium}/{collection}/{year}/{month}/{edition}/{id}` with the `ObjectStore` seam, order, audit row, answers and log lines of design decisions 2–7, and Javadoc on the class and the non-private members. Check: `mvn -B -DskipTests package` builds `target/cop3-backend.war` (JDK 11 Maven container).
 
 ## 3. Tests
 
