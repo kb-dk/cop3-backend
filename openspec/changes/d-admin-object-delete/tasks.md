@@ -13,7 +13,9 @@
 ## 3. Tests
 
 - [x] 3.1 With a hand-written `ObjectStore` fake, unit-test `delete(...)`: deleted (audit saved before the delete, Solr after flush, commit last), not found (Solr still called, no audit), comment and tag (409, no delete, no Solr), Solr throws (rollback, no commit, 502), commit throws (500); each fixed body. In the offline `SessionFactory` test, compile the four HQL constants and check the tag count's SQL filters on `oid` without a join. Check: `mvn -B -Dtest='Admin*Test' test` passes.
-- [ ] 3.2 Revert evidence: move the Solr call after the commit and a flow test fails; drop the Solr call for an unknown id and a flow test fails; change the tag query's property path and the query test fails. Restore from copies and confirm with `cmp`. Check: logs in `/home/dgj/cumulus-loader-evidence/<run>/`.
+- [x] 3.2 Revert evidence: move the Solr call after the commit and a flow test fails; drop the Solr call for an unknown id and a flow test fails; change the tag query's property path and the query test fails. Restore from copies and confirm with `cmp`. Check: logs in `/home/dgj/cumulus-loader-evidence/<run>/`.
+
+  - Result (`run173`, 2026-12-22): Solr after commit fails 4 flow tests (`m1-solr-after-commit.log`); no Solr call for an unknown id fails 1 (`m2-no-solr-for-unknown.log`); tag query on `t.tag.id` fails 1 query test (`m3-tag-property-path.log`). All three files restored, `cmp` identical; 22/22 pass afterwards (`final-test.log`).
 
 ## 4. Docs
 
