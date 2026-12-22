@@ -104,7 +104,7 @@ public class AdminEditionQueryTest {
         }
 
         assertEquals(1, prepared.size());
-        assertTrue(prepared.get(0).endsWith(" for update"), prepared.get(0));
+        assertEquals(sqlOf(HibernateObjectStore.LAST_STATE_QUERY) + " for update", prepared.get(0));
     }
 
     @Test

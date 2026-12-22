@@ -135,6 +135,15 @@ public class AdminObjectServiceTest {
     }
 
     @Test
+    public void a_failed_rollback_of_a_refused_delete_still_answers_409() {
+        db.lastState = row(BigDecimal.ONE);
+        db.comments = 1;
+        db.rollbackFailure = new RuntimeException("connection lost");
+
+        assertError(409, "object has comments", delete());
+    }
+
+    @Test
     public void only_object_ids_match_the_path() throws NoSuchMethodException {
         Path path = AdminObjectService.class.getMethod("deleteObject", String.class, String.class, String.class,
                 String.class, String.class, String.class).getAnnotation(Path.class);
@@ -143,6 +152,7 @@ public class AdminObjectServiceTest {
         assertTrue(template.match("/images/test/2000/jan/editions/object1", new HashMap<>()));
         assertFalse(template.match("/images/test/2000/jan/editions/subject203", new HashMap<>()));
         assertFalse(template.match("/images/test/2000/jan/editions/object1a", new HashMap<>()));
+        assertFalse(template.match("/images/test/2000/jan/editions/object", new HashMap<>()));
     }
 
     @Test
